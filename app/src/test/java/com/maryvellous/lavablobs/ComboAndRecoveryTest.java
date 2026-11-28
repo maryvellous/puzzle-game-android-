@@ -6,16 +6,42 @@ import java.util.Random;
 import static org.junit.Assert.*;
 
 public class ComboAndRecoveryTest {
-    @Test public void combosCountActualConsecutiveMergesAndExpire(){
+    @Test public void celebrationHoldsForAtLeastOneAndAHalfSeconds(){
         ComboTracker c=new ComboTracker();
-        c.merge(1f);assertFalse(c.visible());
-        c.merge(1.75f);assertEquals(2,c.count());assertEquals("BLOB! ×2",c.label());
-        c.merge(1.75f);assertEquals(3,c.count());assertTrue(c.visible());
-        c.merge(2.75f);assertEquals(4,c.count());
+        c.merge(1,0);assertFalse(c.visible());
+        c.merge(2,5);assertEquals(2,c.count());assertEquals("BLOB! ×2",c.label());
+        assertEquals("+5",c.bonusLabel());
+        c.advance(1.5f);assertTrue(c.visible());
+        c.merge(1,0);assertTrue(c.visible());
+        c.merge(3,10);assertEquals(3,c.count());assertEquals(0f,c.age(),0f);
         c.advance(ComboTracker.DISPLAY_SECONDS);assertFalse(c.visible());
-        c.merge(3.76f);assertEquals(1,c.count());assertFalse(c.visible());
-        c.merge(4f);assertTrue(c.visible());c.reset();assertFalse(c.visible());
-        assertEquals(0,c.count());
+        c.reset();assertEquals(0,c.count());
+    }
+
+    private static BlobWorld.Merge fuseOnce(BlobWorld w,float at){
+        w.blobs.clear();w.adhesions.clear();w.time=at;
+        w.blobs.add(new Blob(210,400,0,1f));w.blobs.add(new Blob(210,400,0,1f));
+        w.tick(1f/60f);
+        java.util.List<BlobWorld.Merge> events=w.consumeMerges();
+        assertEquals(1,events.size());return events.get(0);
+    }
+
+    @Test public void realFusionsAwardOnlyIncrementalBonusAndPopAtThreshold() throws Exception{
+        BlobWorld w=new BlobWorld(new Random(7),GameSpec.ENDLESS[0]);
+        w.score=976;
+        assertEquals(0L,fuseOnce(w,1f).bonusPoints);assertEquals(986L,w.score);
+        assertEquals(5L,fuseOnce(w,1.5f).bonusPoints);assertEquals(1001L,w.score);
+        assertEquals(1,w.eraseCount);
+        assertEquals(10L,fuseOnce(w,2f).bonusPoints);assertEquals(1021L,w.score);
+        assertEquals(15L,w.comboBonusPoints);assertEquals(3,w.maxCombo);
+        JSONObject data=GameSave.encode(w.spec,w,210,false);
+        BlobWorld restored=new BlobWorld(new Random(3),w.spec);GameSave.restore(restored,data);
+        assertEquals(15L,restored.comboBonusPoints);assertEquals(3,restored.comboStreak);
+        assertEquals(15L,fuseOnce(restored,2.5f).bonusPoints);assertEquals(1046L,restored.score);
+        assertEquals(0L,fuseOnce(restored,4f).bonusPoints);assertEquals(1056L,restored.score);
+        assertEquals(30L,restored.comboBonusPoints);assertEquals(4,restored.maxCombo);
+        JSONObject report=PlaytestReport.session(restored.spec,restored,true,3f,"test",1);
+        assertEquals(30L,report.getLong("comboBonusPoints"));assertEquals(4,report.getInt("maxCombo"));
     }
 
     private static BlobWorld stopped(GameSpec spec,int charges){
