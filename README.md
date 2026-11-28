@@ -2,7 +2,7 @@
 
 Puzzle game *cozy* con blob morbidi che si deformano, collidono e si fondono dentro recipienti di forme diverse.
 
-**Versione di sviluppo:** 1.1.0 (versionCode 18), package `com.maryvellous.lavablobs`. Progetto attivo: `app/`. Consolidamento verificato dalla [CI #253](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46097012021), baseline collaudata #238. PR #27 ancora da integrare in main; distribuzione separata.
+**Versione di sviluppo:** 1.1.0 (versionCode 18), package `com.maryvellous.lavablobs`. Progetto attivo: `app/`. Consolidamento verificato dalla [CI #253](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46097012021), baseline collaudata #238. PR #27 approvata dall'autrice il 29 novembre 2026 per diventare la nuova baseline main; distribuzione separata.
 
 ## Stato e documenti di riferimento
 
@@ -10,7 +10,7 @@ Puzzle game *cozy* con blob morbidi che si deformano, collidono e si fondono den
 - **Specifica vigente:** [la materia diventa suono](docs/AUDIO_ENGINE_V2_MATERIAL_BLOOP.md). Un solo percorso di gameplay: eventi fisici → scheduler → aggregazione dopo gating → mixer PCM refined → AudioTrack.
 - **Preview diagnostica:** package separato `com.maryvellous.lavablobs.audioaggregation`, stesso motore della build normale; banner e trace locale solo nella preview. I vecchi profili bypass e approved sono controlli offline; l'esperimento cubico e la variante APK bypass sono ritirati.
 - **Stato tecnico e risultati:** [TECHNICAL_ROADMAP.md](docs/TECHNICAL_ROADMAP.md). I report superati restano nella storia Git.
-- **Anteprima prodotto attuale:** `uiPreview` (`com.maryvellous.lavablobs.uipreview`), Home a carosello verticale e console, HUD Console, dodici recipienti storia arrotondati. [Stato operativo e passaggio di sessione](docs/PRIVATE_PLAYTEST.md). Nuovo logo Home composto da forme morbide in `29624f4`, da verificare visivamente; fluidità da diagnosticare, nessun merge autorizzato.
+- **Anteprima prodotto attuale:** `uiPreview` (`com.maryvellous.lavablobs.uipreview`), Home a carosello verticale e console, HUD Console, dodici recipienti storia arrotondati. [Stato operativo e passaggio di sessione](docs/PRIVATE_PLAYTEST.md). UI Preview #31 approvata: Home con logo ricostruito da forme morbide, ottimizzazioni fisiche e checkpoint asincroni; 59.8 FPS con 11–15 blob sul Redmi nel livello 1. [Piano e risultati](docs/PERFORMANCE_RECOVERY_PLAN.md).
 
 ## Gameplay e UX attuali
 
