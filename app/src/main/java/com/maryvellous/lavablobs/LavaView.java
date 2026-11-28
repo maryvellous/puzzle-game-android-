@@ -6,7 +6,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -85,7 +84,7 @@ public final class LavaView extends View {
     private Shader cachedBackgroundShader;
     private float cachedShaderHeight = -1f;
     private final boolean perfLogging;
-    private final FrameProfile frameProfile=new FrameProfile();
+    private final FrameProfile frameProfile;
     private final float[] xx = new float[Blob.NODES];
     private final float[] yy = new float[Blob.NODES];
     private final ArrayList<Wave> waves = new ArrayList<>();
@@ -146,7 +145,8 @@ public final class LavaView extends View {
         // Approved refined + aggregated audio in every gameplay build.
         audio=new V2GameSound(context);
         theme=new ThemeStore(context).current();
-        perfLogging=(context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE)!=0;
+        perfLogging=BuildConfig.PERFORMANCE_DIAGNOSTICS;
+        frameProfile=perfLogging?new FrameProfile():null;
         world=new BlobWorld(new Random(),spec);
         world.setProfiling(perfLogging);
         gameSession=new GameSessionController(world,spec,progress,session,SystemClock.uptimeMillis());
@@ -228,9 +228,9 @@ public final class LavaView extends View {
         if(!paused())gameSession.accountFrame(elapsed,SystemClock.uptimeMillis());
         // Fixed-size physics steps keep membrane stiffness independent of FPS.
         // Bound catch-up work: never try to simulate unlimited missed frames.
-        long physicsStart=System.nanoTime();
+        long physicsStart=perfLogging?System.nanoTime():0L;
         int steps=paused()?0:simulationClock.advance(world);
-        long physicsNs=System.nanoTime()-physicsStart;
+        long physicsNs=perfLogging?System.nanoTime()-physicsStart:0L;
         advanceEffects(elapsed);
         if(world.score!=lastAnimatedScore){
             lastAnimatedScore=world.score;
@@ -252,7 +252,7 @@ public final class LavaView extends View {
         if (world.score > best) best=world.score;
         gameSession.finalizeIfNeeded();
         if(!paused()&&gameSession.checkpointDue())saveCheckpoint();
-        long canvasStart=System.nanoTime();
+        long canvasStart=perfLogging?System.nanoTime():0L;
         Canvas canvas = raw;
         canvas.save();
         canvas.translate(offsetX(), 0f);
@@ -290,8 +290,8 @@ public final class LavaView extends View {
         if(world.gameOver)drawGameOver(canvas,h);
 
         canvas.restore();
-        long canvasNs=System.nanoTime()-canvasStart;
-        long frameNs=System.nanoTime()-now;
+        long canvasNs=perfLogging?System.nanoTime()-canvasStart:0L;
+        long frameNs=perfLogging?System.nanoTime()-now:0L;
         if(perfLogging&&!paused()&&!world.gameOver&&gapNs>0)
             frameProfile.frame(world.blobs.size(),gapNs,physicsNs,canvasNs,frameNs,steps);
         recordPerformance(gapNs,physicsNs,canvasNs,frameNs,steps);
