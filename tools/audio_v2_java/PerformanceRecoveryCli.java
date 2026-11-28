@@ -10,8 +10,20 @@ import java.util.*;
 public final class PerformanceRecoveryCli {
     private static final int TICKS=120, WARM=2, REPS=3;
     private static final int[] COUNTS={4,7,10,15,18};
+    // Historical fixtures predate bonus points: compare the base merge score
+    // separately, never omit any geometric state or acoustic event.
+    private static final java.lang.reflect.Field BONUS_FIELD=bonusField();
+    private static java.lang.reflect.Field bonusField(){
+        try{java.lang.reflect.Field f=BlobWorld.class.getDeclaredField("comboBonusPoints");f.setAccessible(true);return f;}
+        catch(NoSuchFieldException oldSource){return null;}
+    }
+    private static long baseScore(BlobWorld w){
+        if(BONUS_FIELD==null)return w.score;
+        try{return w.score-BONUS_FIELD.getLong(w);}
+        catch(IllegalAccessException failure){throw new AssertionError(failure);}
+    }
     private static void hashState(DataOutputStream o,BlobWorld w)throws IOException{
-        o.writeInt(w.blobs.size());o.writeLong(w.score);o.writeInt(w.dropCount);
+        o.writeInt(w.blobs.size());o.writeLong(baseScore(w));o.writeInt(w.dropCount);
         o.writeInt(w.mergeCount);o.writeInt(w.nextTier);o.writeInt(w.nextBlobId);
         o.writeFloat(w.time);o.writeFloat(w.blockedTime);o.writeBoolean(w.gameOver);
         for(Blob b:w.blobs){
