@@ -2,7 +2,7 @@ package com.maryvellous.lavablobs;
 
 /** Presentation of the authoritative combo awarded by BlobWorld. */
 final class ComboTracker {
-    static final float HOLD_SECONDS=1.5f,DISPLAY_SECONDS=1.8f;
+    static final float HOLD_SECONDS=1.5f,DISPLAY_SECONDS=.16f+HOLD_SECONDS+.30f;
     private float age=DISPLAY_SECONDS;
     private int count;
     private String label="",bonusLabel="";
