@@ -26,12 +26,9 @@ public class ReleaseOneTest {
         int[] values={10,16,26,41,66,105,168,268,429,687};
         for(int i=0;i<values.length;i++)assertEquals("fusion "+i,
                 values[i],GameSpec.pointsForMerge(i));
-        assertEquals(1500,GameSpec.LEVELS[0].minScore);
-        // Goals are per-vessel, not a forced increasing progression.
-        assertEquals(950,GameSpec.LEVELS[1].minScore);
-        assertEquals(2200,GameSpec.LEVELS[4].minScore);
-        assertEquals(2000,GameSpec.LEVELS[5].minScore);
-        assertEquals(2000,BlobWorld.ERASE_EVERY_POINTS);
+        // Private playtest: uniform main targets; the score curve is unchanged.
+        for(GameSpec level:GameSpec.LEVELS)assertEquals(500,level.minScore);
+        assertEquals(1000,BlobWorld.ERASE_EVERY_POINTS);
         assertArrayEquals(new float[]{20f,26f,32f,40f,50f,63f,77f,94f,111f},
                 Blob.RADII,0.001f);
         Blob giant=new Blob(210,410,13,new Random(3));
