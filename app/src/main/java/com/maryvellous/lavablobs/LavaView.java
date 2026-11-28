@@ -69,6 +69,7 @@ public final class LavaView extends View {
     private float entryY(float h){return GameConsoleLayout.entryY(h);}
     private boolean paused(){return modal!=null||lifecyclePaused;}
     private final GameSessionController gameSession;
+    private final ProgressStore progress;
     private final BlobWorld world;
     private final GameSound audio;
     private final Random random = new Random();
@@ -139,7 +140,7 @@ public final class LavaView extends View {
     LavaView(Context context, GameSpec spec, ProgressStore progress,
             Runnable onHome,Runnable onNext,GameSave session,GameSave.Snapshot resume) {
         super(context);
-        this.spec=spec;this.onHome=onHome;this.onNext=onNext;
+        this.spec=spec;this.onHome=onHome;this.onNext=onNext;this.progress=progress;
         uiPreferences=context.getSharedPreferences("lava_blobs",Context.MODE_PRIVATE);
         musicVolume=uiPreferences.getInt("music_volume",70);
         // Approved refined + aggregated audio in every gameplay build.
@@ -642,6 +643,7 @@ public final class LavaView extends View {
                 .setTitle("Ricominciare la partita?").setMessage("La partita in corso verrà sostituita.")
                 .setNegativeButton("Annulla",null).setPositiveButton("Ricomincia",(d,w)->{dismissSheet();restart();}).show();
         });
+        ConsoleUi.action(body,"Esporta dati partite",theme.forTier(2),()->progress.exportReport(spec,world,gameSession.activeSeconds()));
         if(perfLogging)ConsoleUi.action(body,"Copia dati prestazioni",theme.forTier(2),this::copyFrameProfile);
         ConsoleUi.action(body,"Torna alla Home",theme.forTier(5),onHome);
         showSheet("Pausa",body);
