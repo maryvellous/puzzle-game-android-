@@ -6,11 +6,11 @@ import org.json.JSONObject;
 
 /** Versioned, explicit export: session statistics, never an autosave or trace. */
 final class PlaytestReport {
-    static final int RULESET=1;
+    static final int RULESET=2;
     static JSONObject session(GameSpec spec,BlobWorld world,boolean finished,float activeSeconds,String version,long now) throws JSONException {
         JSONObject data=new JSONObject();
         data.put("version",version);
-        data.put("scoringVersion",2);
+        data.put("scoringVersion",3);
         data.put("ruleset",RULESET);
         data.put("time",now);
         data.put("mode",spec.trial?"vessel_trial":spec.endless?"endless":"level");
@@ -19,6 +19,8 @@ final class PlaytestReport {
         data.put("vessel",spec.shape);
         data.put("finished",finished);
         data.put("points",world.score);
+        data.put("comboBonusPoints",world.comboBonusPoints);
+        data.put("maxCombo",world.maxCombo);
         data.put("drops",world.dropCount);
         data.put("merges",world.mergeCount);
         data.put("maxSize",world.maxTierReached+1);
