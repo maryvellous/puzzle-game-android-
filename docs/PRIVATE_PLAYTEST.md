@@ -1,11 +1,11 @@
 # Progettazione UI/UX, level design e collaudo privato
-**Aggiornamento 28 novembre 2026 — passaggio di sessione.**
+**Aggiornamento 29 novembre 2026 — preparazione tester.**
 
 Obiettivo: consegnare una build Android collaudata a tre tester scelti dall'autrice, senza pubblicazione pubblica.
 
 ## Stato operativo e prossimo intervento
 
-Prossimi temi di prodotto: tutorial contestuale, bilanciamento dei livelli e musica; poi collaudo pacchetto normale e consegna privata autorizzata.
+Preparazione tester [PR #28](https://github.com/maryvellous/puzzle-game-android-/pull/28), merge autorizzato: obiettivi principali dei 12 livelli a 500 punti, POP ogni 1000 punti in Infinita, extra invariati, progressi conservati. Esportazione volontaria JSON con storico (ultime 50 partite concluse o interrotte tramite restart) e sessione attiva/pausa separata se presente, versione, modello e SDK Android, regole correnti; nessuna telemetria, nessun RNG, nodi o identificativo univoco. Home → Aiuto e Pausa → Esporta dati partite → condivisione Android; cache privata, URI di sola lettura, pulizia dopo 7 giorni al successivo export. Nessun tasto o profiling delle prestazioni attivo nelle build giocabili (`PERFORMANCE_DIAGNOSTICS=false`); test e diagnostica interna conservati. Testare condivisione su Android e soglie, poi pacchetto normale firmato; release non autorizzata. Tutorial e musica restano separati.
 
 Baseline approvata il 29 novembre 2026: [PR #27](https://github.com/maryvellous/puzzle-game-android-/pull/27), UI Preview #31, rev `62815f15319ee0b8e461368ab36c639acc5454b8`. [Build collaudata](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46180964017) · [CI completa #289](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46181033933). L'autrice ha dichiarato «è perfetto» e autorizzato il merge di tutto su main. Nessuna distribuzione autorizzata.
 
@@ -24,7 +24,7 @@ Il level design è integrato nei quattro filoni, non una fase isolata.
 | Filone | Stato attuale e decisioni |
 |---|---|
 | Home | Implementata: carosello verticale con snap animato, suggerimento «Scorri in basso per gli altri livelli» che scompare dopo il primo avanzamento, console bianca fissa, switch Infinita, Temi (popup dismissibile toccando fuori), aiuto, esportazione dati. Continua partita a tutta larghezza nella console, sopra i tre comandi, solo con salvataggio. Miniature con geometrie effettive. Nuovo logo incluso nella baseline approvata. |
-| Forme | 12 livelli storia, profili 14–25, raccordi ellittici reali su entrambe le basi, 80 fasce/162 segmenti; disegno e collisioni condividono il contorno. Tratto d'ingresso piatto funzionale. Fixture 0–13 e tre recipienti Infinita conservati. Ciambella rinviata su richiesta: non introdurre ostacoli interni ora. Punteggi/obiettivi invariati e provvisori; da bilanciare con playtest. |
+| Forme | 12 livelli storia, profili 14–25, raccordi ellittici reali su entrambe le basi, 80 fasce/162 segmenti; disegno e collisioni condividono il contorno. Tratto d'ingresso piatto funzionale. Fixture 0–13 e tre recipienti Infinita conservati. Ciambella rinviata su richiesta: non introdurre ostacoli interni ora. Obiettivo principale 500 punti per ogni livello nella baseline preparazione tester; extra invariati. POP ogni 1000 in Infinita. |
 | HUD | Console scelta dall'autrice. [Mockup definitivo](mockups/console.html). Superficie bianca neutra indipendente dal tema; pulsanti con colori intermedi (mai colore 1); prossimo blob adiacente all'ingresso, indicatore chiaro e countdown; punteggio/obiettivi; Scuoti e Extra o POP sopra la scala delle nove taglie, senza numeri, contorni o target evidenziato. Pausa effettiva e conferma riavvio, aiuto, risultato e prossimo livello; suoni regolabili, volume musica predisposto ma nessuna traccia musicale. Adattamento visivo con trasformazione touch inversa, senza alterare capacità fisica. |
 | Tutorial/onboarding | Aiuto sintetico già implementato: «Unisci abbastanza blob per raggiungere l'obiettivo prima che finisca lo spazio», scala completa e comandi. Suggerimento Home presente. Tutorial contestuale giocabile del primo vasetto ancora da progettare, con skip/ripeti, eventi reali e POP solo Infinita. Non introdurlo incidentalmente durante il fix logo. |
 
@@ -59,6 +59,9 @@ Lasciare giocare senza spiegare tutte le meccaniche in anticipo; raccogliere imp
 - Cosa era chiaro o poco intuitivo? Dove si sono bloccati? Quanto è sembrato facile/difficile?
 - Fluido? Suono gradevole? Scatti o crepitii? In quale scena?
 - Se si verifica un bug, descrivere cosa è successo e come riprodurlo; screenshot o video solo se utile e volontario.
-- Eventuale esportazione manuale dei dati partita (JSON locale), solo con consenso; nessuna raccolta automatica.
+- Chiedere ai tester di condividere volontariamente il file JSON tramite Esporta dati partite; storico e sessione corrente, nessuna raccolta automatica. Verificare ricezione e lettura del file.
 
 Classificare bug bloccanti, problemi UX, bilanciamento e preferenze personali. Correggere prima i difetti riproducibili; tenere separati feedback e idee nuove.
+
+### Verifica PR #28
+CI [preview #40](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46202372838) e [completa #297](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46202372730) superate. Merge autorizzato; resta da verificare sul telefono condivisione/ricezione del JSON e pacchetto firmato. Nessuna pubblicazione autorizzata.

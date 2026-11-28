@@ -48,3 +48,8 @@ La CI ordinaria è `.github/workflows/lava-blobs.yml`. La distribuzione di `com.
 La CI verde dimostra test e compilazione, **non** la qualità sonora, la fluidità o l'esperienza su un telefono. Da verificare sul dispositivo: collisioni nei recipienti concavi, salvataggio/ripresa, countdown del Game Over, leggibilità e bilanciamento; per la V2, anche sincronizzazione fisica/audio, latenza, assenza di crepitii e gerarchia delle fusioni.
 
 Per le decisioni di implementazione dell'audio **leggere la specifica V2**, non ricostruire requisiti dalle PR o dagli script storici.
+
+## Preparazione playtest privato
+Preparazione tester approvata per main nella [PR #28](https://github.com/maryvellous/puzzle-game-android-/pull/28): obiettivi storia 500 punti, POP ogni 1.000 in Infinita; extra invariati. Home → Aiuto oppure Pausa → Esporta dati partite condivide un file JSON locale (storico e sessione attiva). Nessun invio automatico. Profilazione frame/solver temporaneamente disattivata nelle build giocabili, gate CI invariati.
+
+CI preview #40 e completa #297 verdi. Condivisione del file su Android e APK firmata da collaudare prima della consegna.

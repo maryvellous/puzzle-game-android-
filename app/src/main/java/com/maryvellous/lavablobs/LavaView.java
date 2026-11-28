@@ -6,7 +6,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -70,6 +69,7 @@ public final class LavaView extends View {
     private float entryY(float h){return GameConsoleLayout.entryY(h);}
     private boolean paused(){return modal!=null||lifecyclePaused;}
     private final GameSessionController gameSession;
+    private final ProgressStore progress;
     private final BlobWorld world;
     private final GameSound audio;
     private final Random random = new Random();
@@ -85,7 +85,7 @@ public final class LavaView extends View {
     private Shader cachedBackgroundShader;
     private float cachedShaderHeight = -1f;
     private final boolean perfLogging;
-    private final FrameProfile frameProfile=new FrameProfile();
+    private final FrameProfile frameProfile;
     private final float[] xx = new float[Blob.NODES];
     private final float[] yy = new float[Blob.NODES];
     private final ArrayList<Wave> waves = new ArrayList<>();
@@ -140,13 +140,14 @@ public final class LavaView extends View {
     LavaView(Context context, GameSpec spec, ProgressStore progress,
             Runnable onHome,Runnable onNext,GameSave session,GameSave.Snapshot resume) {
         super(context);
-        this.spec=spec;this.onHome=onHome;this.onNext=onNext;
+        this.spec=spec;this.onHome=onHome;this.onNext=onNext;this.progress=progress;
         uiPreferences=context.getSharedPreferences("lava_blobs",Context.MODE_PRIVATE);
         musicVolume=uiPreferences.getInt("music_volume",70);
         // Approved refined + aggregated audio in every gameplay build.
         audio=new V2GameSound(context);
         theme=new ThemeStore(context).current();
-        perfLogging=(context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE)!=0;
+        perfLogging=BuildConfig.PERFORMANCE_DIAGNOSTICS;
+        frameProfile=perfLogging?new FrameProfile():null;
         world=new BlobWorld(new Random(),spec);
         world.setProfiling(perfLogging);
         gameSession=new GameSessionController(world,spec,progress,session,SystemClock.uptimeMillis());
@@ -228,9 +229,9 @@ public final class LavaView extends View {
         if(!paused())gameSession.accountFrame(elapsed,SystemClock.uptimeMillis());
         // Fixed-size physics steps keep membrane stiffness independent of FPS.
         // Bound catch-up work: never try to simulate unlimited missed frames.
-        long physicsStart=System.nanoTime();
+        long physicsStart=perfLogging?System.nanoTime():0L;
         int steps=paused()?0:simulationClock.advance(world);
-        long physicsNs=System.nanoTime()-physicsStart;
+        long physicsNs=perfLogging?System.nanoTime()-physicsStart:0L;
         advanceEffects(elapsed);
         if(world.score!=lastAnimatedScore){
             lastAnimatedScore=world.score;
@@ -252,7 +253,7 @@ public final class LavaView extends View {
         if (world.score > best) best=world.score;
         gameSession.finalizeIfNeeded();
         if(!paused()&&gameSession.checkpointDue())saveCheckpoint();
-        long canvasStart=System.nanoTime();
+        long canvasStart=perfLogging?System.nanoTime():0L;
         Canvas canvas = raw;
         canvas.save();
         canvas.translate(offsetX(), 0f);
@@ -290,8 +291,8 @@ public final class LavaView extends View {
         if(world.gameOver)drawGameOver(canvas,h);
 
         canvas.restore();
-        long canvasNs=System.nanoTime()-canvasStart;
-        long frameNs=System.nanoTime()-now;
+        long canvasNs=perfLogging?System.nanoTime()-canvasStart:0L;
+        long frameNs=perfLogging?System.nanoTime()-now:0L;
         if(perfLogging&&!paused()&&!world.gameOver&&gapNs>0)
             frameProfile.frame(world.blobs.size(),gapNs,physicsNs,canvasNs,frameNs,steps);
         recordPerformance(gapNs,physicsNs,canvasNs,frameNs,steps);
@@ -642,6 +643,7 @@ public final class LavaView extends View {
                 .setTitle("Ricominciare la partita?").setMessage("La partita in corso verrà sostituita.")
                 .setNegativeButton("Annulla",null).setPositiveButton("Ricomincia",(d,w)->{dismissSheet();restart();}).show();
         });
+        ConsoleUi.action(body,"Esporta dati partite",theme.forTier(2),()->progress.exportReport(spec,world,gameSession.activeSeconds()));
         if(perfLogging)ConsoleUi.action(body,"Copia dati prestazioni",theme.forTier(2),this::copyFrameProfile);
         ConsoleUi.action(body,"Torna alla Home",theme.forTier(5),onHome);
         showSheet("Pausa",body);

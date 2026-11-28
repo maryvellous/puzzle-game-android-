@@ -2,12 +2,12 @@ package com.maryvellous.lavablobs;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public class ScoreTargetsTest {
-    @Test public void fialaAndOndeHaveApprovedTargets() {
-        assertEquals(2200,GameSpec.LEVELS[4].minScore);
-        assertEquals(2000,GameSpec.LEVELS[5].minScore);
+    @Test public void fialaAndOndeHavePrivatePlaytestTargets() {
+        assertEquals(500,GameSpec.LEVELS[4].minScore);
+        assertEquals(500,GameSpec.LEVELS[5].minScore);
     }
-    @Test public void goalsAreNotForcedToRise() {
-        assertTrue(GameSpec.LEVELS[4].minScore>GameSpec.LEVELS[5].minScore);
+    @Test public void mainTargetsAreUniformAndExtrasRemainOptional() {
+        for(GameSpec level:GameSpec.LEVELS)assertEquals(500,level.minScore);
         for(GameSpec level:GameSpec.LEVELS)assertTrue(
                 "Extra must exceed minimum for "+level.name,level.extraScore>level.minScore);
     }

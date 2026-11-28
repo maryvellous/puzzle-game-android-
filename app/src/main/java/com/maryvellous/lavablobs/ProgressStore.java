@@ -3,14 +3,19 @@ package com.maryvellous.lavablobs;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.ClipData;
-import android.content.ClipboardManager;
+import android.content.Intent;
+import android.net.Uri;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
  * No account, backend or analytics SDK. Records of local test sessions are
- * stored on the device and can be copied explicitly for balancing.
+ * stored on the device and can be exported explicitly for balancing.
  */
 final class ProgressStore {
     private static final String NAME="lava_blobs";
@@ -49,25 +54,7 @@ final class ProgressStore {
         }
         editor.apply();
         try{
-            JSONObject session=new JSONObject();
-            session.put("version",currentVersion());
-            session.put("scoringVersion",2);
-            session.put("time",System.currentTimeMillis());
-            session.put("mode",spec.trial?"vessel_trial":(spec.endless?"endless":"level"));
-            session.put("vesselHeight",Math.round(world.vessel.bottom-world.vessel.top));
-            session.put("level",spec.id);
-            session.put("vessel",spec.shape);
-            session.put("finished",finished);
-            session.put("points",world.score);
-            session.put("drops",world.dropCount);
-            session.put("merges",world.mergeCount);
-            session.put("maxSize",world.maxTierReached+1);
-            session.put("eraseEarned",world.earnedErases);
-            session.put("eraseUsed",world.usedErases);
-            // Preserve the existing physics-duration field for historical comparison.
-            session.put("durationSeconds",Math.round(world.time));
-            session.put("activeSeconds",Math.round(Math.max(0f,activeSeconds)));
-            session.put("mergesBySize",new JSONArray(world.mergesByTier));
+            JSONObject session=PlaytestReport.session(spec,world,finished,activeSeconds,currentVersion(),System.currentTimeMillis());
             JSONArray old=new JSONArray(prefs.getString("session_log","[]"));
             JSONArray updated=new JSONArray();
             updated.put(session);
@@ -84,10 +71,65 @@ final class ProgressStore {
         }catch(Exception ignored){return "unknown";}
     }
 
-    void copyReport() {
-        String data=prefs.getString("session_log","[]");
-        ClipboardManager cm=(ClipboardManager)context.getSystemService(Context.CLIPBOARD_SERVICE);
-        if(cm!=null)cm.setPrimaryClip(ClipData.newPlainText("Lava Blob test sessions",data));
-        Toast.makeText(context,"Dati delle partite copiati",Toast.LENGTH_SHORT).show();
+    void exportReport(GameSave.Snapshot saved) {
+        try{
+            JSONObject active=null;
+            if(saved!=null){
+                JSONObject src=saved.data;
+                active=new JSONObject();
+                active.put("mode",saved.spec.trial?"vessel_trial":saved.spec.endless?"endless":"level");
+                active.put("level",saved.spec.id);active.put("vessel",saved.spec.shape);
+                active.put("finished",false);active.put("source","paused_checkpoint");
+                active.put("points",saved.points());active.put("drops",saved.drops());
+                active.put("merges",src.optInt("merges"));active.put("maxSize",src.optInt("maxTier")+1);
+                active.put("eraseEarned",src.optInt("eraseEarned"));active.put("eraseUsed",src.optInt("eraseUsed"));
+                active.put("durationSeconds",Math.round(src.optDouble("time",0)));
+                active.put("activeSeconds",Math.round(src.optDouble("activeSeconds",src.optDouble("time",0))));
+                if(src.has("byTier"))active.put("mergesBySize",src.getJSONArray("byTier"));
+            }
+            shareReport(active);
+        }catch(Exception e){exportError(e);}
+    }
+
+    void exportReport(GameSpec spec,BlobWorld world,float activeSeconds) {
+        try{
+            JSONObject active=PlaytestReport.session(spec,world,false,activeSeconds,currentVersion(),System.currentTimeMillis());
+            active.put("source","active_game");
+            shareReport(active);
+        }catch(Exception e){exportError(e);}
+    }
+
+    private void shareReport(JSONObject active) throws Exception {
+        long now=System.currentTimeMillis();
+        JSONObject report=PlaytestReport.export(prefs.getString("session_log","[]"),active,currentVersion(),
+                android.os.Build.MODEL,android.os.Build.VERSION.SDK_INT,now);
+        if(report.getInt("sessionCount")==0&&active==null){
+            Toast.makeText(context,"Nessuna partita da esportare",Toast.LENGTH_SHORT).show();return;
+        }
+        File dir=new File(context.getCacheDir(),PlaytestFileProvider.DIRECTORY);
+        if(!dir.isDirectory()&&!dir.mkdirs())throw new java.io.IOException("Cannot create export directory");
+        // Clean up expired temporary exports; never remove a recent granted file.
+        File[] old=dir.listFiles();
+        if(old!=null)for(File file:old)if(file.getName().startsWith("lava-blob-")&&file.getName().endsWith(".json")
+                &&now-file.lastModified()>7L*24*60*60*1000)file.delete();
+        String name="lava-blob-"+now+"-"+UUID.randomUUID()+".json";
+        File file=new File(dir,name);
+        try(FileOutputStream out=new FileOutputStream(file)){
+            out.write(report.toString(2).getBytes(StandardCharsets.UTF_8));
+        }catch(Exception e){file.delete();throw e;}
+        Uri uri=new Uri.Builder().scheme("content").authority(context.getPackageName()+".playtest").appendPath(name).build();
+        Intent send=new Intent(Intent.ACTION_SEND);
+        send.setType(PlaytestFileProvider.MIME);
+        send.putExtra(Intent.EXTRA_STREAM,uri);
+        send.setClipData(ClipData.newUri(context.getContentResolver(),name,uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent chooser=Intent.createChooser(send,"Condividi dati partite");
+        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        context.startActivity(chooser);
+    }
+
+    private void exportError(Exception e){
+        android.util.Log.w("LavaExport","Cannot export game data",e);
+        Toast.makeText(context,"Impossibile esportare i dati. Riprova.",Toast.LENGTH_LONG).show();
     }
 }

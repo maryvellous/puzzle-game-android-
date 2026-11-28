@@ -146,6 +146,7 @@ final class GameSave {
         JSONObject json() throws Exception{
             JSONObject state=new JSONObject();
             state.put("version",VERSION);state.put("scoringVersion",2);
+            state.put("popEveryPoints",BlobWorld.ERASE_EVERY_POINTS);
             state.put("id",id);state.put("shape",shape);if(shape>=14)state.put("roundedGeometry",1);
             state.put("height",height);state.put("time",time);state.put("activeSeconds",activeSeconds);
             state.put("score",score);state.put("drops",drops);state.put("merges",merges);
@@ -220,11 +221,11 @@ final class GameSave {
         // score from the persisted number of merges at each tier.
         if(state.optInt("scoringVersion",1)<2) {
             w.score=scoreFromMerges(tiers);
-            if(w.spec.endless) {
-                w.earnedErases=(int)Math.min(2_000_000_000L,
-                        w.score/BlobWorld.ERASE_EVERY_POINTS);
-                w.eraseCount=Math.max(0,w.earnedErases-w.usedErases);
-            }
+        }
+        // Apply the current POP threshold also to old saves, preserving usage.
+        if(w.spec.endless&&(state.optInt("scoringVersion",1)<2||state.optInt("popEveryPoints",2000)!=BlobWorld.ERASE_EVERY_POINTS)) {
+            w.earnedErases=(int)Math.min(2_000_000_000L,w.score/BlobWorld.ERASE_EVERY_POINTS);
+            w.eraseCount=Math.max(0,w.earnedErases-w.usedErases);
         }
         byte[] raw=Base64.getDecoder().decode(state.getString("rng"));
         if(raw.length>2048)throw new IllegalArgumentException("Invalid RNG");
