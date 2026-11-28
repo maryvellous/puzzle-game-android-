@@ -17,6 +17,13 @@ Baseline approvata il 29 novembre 2026: [PR #27](https://github.com/maryvellous/
 
 **Gate merge:** OK esplicito ricevuto il 29 novembre. Consegna ai tester e pubblicazione richiedono ancora autorizzazione separata. La build attuale è isolata (`com.maryvellous.lavablobs.uipreview`), non sovrascrive il gioco principale. Per aggiornare la preview verificare compatibilità della firma; non imporre disinstallazioni che cancellino i dati. La nuova geometria ha invalidato le partite storia salvate prima della revisione dei raccordi, non record/sblocchi.
 
+## Combo e recupero in Infinita — preparazione tester
+Ramo `feature/combo-pop-recovery`, partito da main `546d9a9`. L'autrice vuole terminare le meccaniche prima di collaudarle insieme.
+- Combo visiva: dalla seconda fusione consecutiva entro 1,0 s di tempo simulato dalla precedente compare «BLOB! ×2», poi ×3, ×4 ecc.; badge con colori del tema, piccole bolle, entrata/fade e rispetto della riduzione animazioni. Durata 1,15 s, reset dopo intervallo, riavvio o recupero. Nessun moltiplicatore del punteggio o modifica del solver/audio; timestamp degli eventi reali, non conteggio per frame. Valori provvisori da verificare percettivamente.
+- Infinita: a game over con almeno un POP, mostra «Usa un POP e continua». Selezione annullabile sul recipiente congelato senza overlay; tocco valido su un blob consuma una carica, ripristina countdown e riprende la stessa partita conservando punteggio, fusioni, durata e altre cariche. Tocco vuoto non consuma. Se l'ingresso resta bloccato, il countdown ricomincia normalmente. Nessuna carica gratuita, nessun recupero in storia.
+- Il game over recuperabile non chiude il log e viene salvato; si può riprendere dopo chiusura app. Home/Riprova o sostituzione esplicita del salvataggio recuperabile registrano la fine; nessun duplicato nella stessa sessione. Export distingue `recoveryPending` nelle sessioni attive. Test unitari sulle regole, timing, consumo, annullamento logico, finalizzazione e round-trip; visuale, input e lifecycle da verificare sul telefono insieme alle altre novità.
+- Nessun merge o pubblicazione impliciti. Tutorial e musica non implementati in questo intervento.
+
 ## Decisioni di prodotto e stato dei quattro filoni
 
 Il level design è integrato nei quattro filoni, non una fase isolata.
