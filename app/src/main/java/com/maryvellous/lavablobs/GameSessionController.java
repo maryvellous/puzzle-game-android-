@@ -29,6 +29,7 @@ final class GameSessionController {
     void accountFrame(float elapsed,long now){
         if(!world.gameOver&&now-lastActionMs<=12_000L)activeSeconds+=elapsed;
     }
+    float activeSeconds(){return activeSeconds;}
     boolean checkpointDue(){return !world.gameOver&&world.time-lastCheckpoint>1.5f;}
     boolean checkpoint(float aimX,boolean eraseMode){
         if(world.gameOver){storage.clear();return false;}
