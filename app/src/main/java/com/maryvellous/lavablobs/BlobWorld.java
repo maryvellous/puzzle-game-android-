@@ -228,8 +228,24 @@ final class BlobWorld {
     float graceSeconds() {return spec!=null&&spec.endless?10f:7f;}
     float remainingSeconds(){return Math.max(0f,graceSeconds()-blockedTime);}
 
+    boolean canRecoverWithPop(){
+        return gameOver&&spec!=null&&spec.endless&&eraseCount>0&&!blobs.isEmpty();
+    }
+
+    boolean rescuePopAt(float x,float y){
+        if(!canRecoverWithPop()||!removeBlobAt(x,y))return false;
+        // Only a successful, paid POP reopens the same run. The normal
+        // grace countdown starts afresh even if the inlet is still blocked.
+        gameOver=false;
+        return true;
+    }
+
     boolean eraseAt(float x,float y) {
         if(spec==null||!spec.endless||eraseCount<1||gameOver)return false;
+        return removeBlobAt(x,y);
+    }
+
+    private boolean removeBlobAt(float x,float y){
         for(int i=blobs.size()-1;i>=0;i--) {
             Blob b=blobs.get(i);
             if(!pointInside(b,x,y))continue;
