@@ -179,7 +179,8 @@ public final class HomeView extends View {
     }
     private void showHelp(){
         LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,endless);
-        ConsoleUi.action(body,"Copia dati partite",theme.forTier(5),progress::copyReport);
+        body.addView(ConsoleUi.text(getContext(),"Condividi volontariamente un file con le statistiche delle ultime partite. Nessun invio automatico.",14));
+        ConsoleUi.action(body,"Esporta dati partite",theme.forTier(5),()->progress.exportReport(saved));
         modal=ConsoleUi.sheet(getContext(),"Come si gioca",body);modal.setOnDismissListener(d->modal=null);modal.show();
     }
     @Override protected void onDetachedFromWindow(){stopAnimation();if(hintAnimator!=null)hintAnimator.cancel();if(modal!=null)modal.dismiss();super.onDetachedFromWindow();}
