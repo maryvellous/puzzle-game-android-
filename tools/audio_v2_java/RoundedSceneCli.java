@@ -10,8 +10,20 @@ import java.util.*;
  * Timings exclude snapshot hashing, CSV writing and warmup. Never an Android benchmark. */
 public final class RoundedSceneCli {
     private static final int WINDOWS=3, WINDOW_FRAMES=30, FRAMES=WINDOWS*WINDOW_FRAMES, WARMUP=2, RUNS=3;
+    // Historical fixtures predate bonus points: compare the base merge score
+    // separately, never omit any geometric state or acoustic event.
+    private static final java.lang.reflect.Field BONUS_FIELD=bonusField();
+    private static java.lang.reflect.Field bonusField(){
+        try{java.lang.reflect.Field f=BlobWorld.class.getDeclaredField("comboBonusPoints");f.setAccessible(true);return f;}
+        catch(NoSuchFieldException oldSource){return null;}
+    }
+    private static long baseScore(BlobWorld w){
+        if(BONUS_FIELD==null)return w.score;
+        try{return w.score-BONUS_FIELD.getLong(w);}
+        catch(IllegalAccessException failure){throw new AssertionError(failure);}
+    }
     private static void state(DataOutputStream out,BlobWorld w)throws IOException{
-        out.writeInt(w.blobs.size());out.writeLong(w.score);
+        out.writeInt(w.blobs.size());out.writeLong(baseScore(w));
         out.writeInt(w.mergeCount);out.writeInt(w.nextTier);out.writeInt(w.nextBlobId);
         out.writeFloat(w.time);out.writeFloat(w.blockedTime);out.writeBoolean(w.gameOver);
         for(Blob b:w.blobs){
