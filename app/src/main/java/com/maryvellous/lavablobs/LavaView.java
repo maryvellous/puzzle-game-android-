@@ -240,7 +240,7 @@ public final class LavaView extends View {
             scorePulse=.33f;
         }
         for (BlobWorld.Merge merge : world.consumeMerges()) {
-            combo.merge(merge.simulationTime);
+            combo.merge(merge.comboCount,merge.bonusPoints);
             // Audio observes the same authoritative fusion directly from BlobWorld.
             waves.add(new Wave(merge.x, merge.y, merge.radius, merge.tier));
             for (int i = 0; i < 16; i++) {
@@ -722,27 +722,62 @@ public final class LavaView extends View {
         c.drawCircle(x,y,r,line);
     }
 
+    // Reusable particle glyph raster, sampled once per changed combo label.
+    private final Paint comboGlyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Bitmap comboGlyph=android.graphics.Bitmap.createBitmap(360,72,android.graphics.Bitmap.Config.ALPHA_8);
+    private final Canvas comboGlyphCanvas=new Canvas(comboGlyph);
+    private final float[] comboPX=new float[1000],comboPY=new float[1000];
+    private int comboParticles;
+    private String sampledCombo="",sampledBonus="";
+    private void sampleCombo(){
+        if(sampledCombo.equals(combo.label())&&sampledBonus.equals(combo.bonusLabel()))return;
+        sampledCombo=combo.label();sampledBonus=combo.bonusLabel();
+        comboGlyph.eraseColor(Color.TRANSPARENT);
+        comboGlyphPaint.setColor(Color.WHITE);comboGlyphPaint.setTypeface(FONT_DISPLAY);
+        comboGlyphPaint.setTextAlign(Paint.Align.CENTER);
+        comboGlyphPaint.setTextSize(32);
+        float width=comboGlyphPaint.measureText(sampledCombo);
+        if(width>320)comboGlyphPaint.setTextSize(32*320/width);
+        comboGlyphCanvas.drawText(sampledCombo,180,34,comboGlyphPaint);
+        comboGlyphPaint.setTextSize(19);
+        comboGlyphCanvas.drawText(sampledBonus+" punti",180,59,comboGlyphPaint);
+        comboParticles=0;
+        for(int y=2;y<72;y+=3)for(int x=2;x<360;x+=3){
+            if(Color.alpha(comboGlyph.getPixel(x,y))>110&&comboParticles<comboPX.length){
+                comboPX[comboParticles]=x-180;comboPY[comboParticles]=y;
+                comboParticles++;
+            }
+        }
+    }
     private void drawCombo(Canvas c,float h){
         if(!combo.visible())return;
+        sampleCombo();
         boolean motion=android.animation.ValueAnimator.areAnimatorsEnabled();
-        float age=combo.age(),u=Math.min(1f,age/ComboTracker.DISPLAY_SECONDS);
-        float scale=motion?1f+.24f*(float)Math.sin(Math.min(1f,age/.23f)*Math.PI):1f;
-        int alpha=motion?(int)(255*Math.min(1f,(1f-u)*5f)):255;
-        float y=94f+Math.max(0f,Math.min(14f,(h-780f)*.12f))*.5f;
-        c.save();c.scale(scale,scale,210,y);
-        letters.setTypeface(FONT_DISPLAY);letters.setTextSize(25);
-        float half=Math.min(175f,Math.max(66f,letters.measureText(combo.label())*.5f+19f));
-        int fill=theme.forTier(4);
-        hudPanel(c,210-half,y-17,210+half,y+17,17,withAlpha(fill,alpha));
-        // Small palette-coloured bubbles, bounded and purely decorative.
-        for(int i=0;i<6;i++){
-            float sign=i<3?-1f:1f;
-            float spread=motion?u*14f:0f;
-            paint.setColor(withAlpha(theme.forTier(2+i%4),alpha));
-            c.drawCircle(210+sign*(half+7f+(i%3)*6f+spread),y+(i%3-1)*10f,2.5f+i%3,paint);
+        float age=combo.age();
+        float assembly=motion?Math.min(1f,age/.16f):1f;
+        float fade=motion?Math.min(1f,(ComboTracker.DISPLAY_SECONDS-age)/.30f):1f;
+        float burst=1f-assembly;
+        float top=76f+Math.max(0f,Math.min(14f,(h-780f)*.12f));
+        paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+        // The glyph itself consists of tiny rounded droplets, not a text badge.
+        // Use a dark legible theme colour for the core and palette colours for spray.
+        int ink=theme.text;
+        int alpha=(int)(255*fade);
+        for(int i=0;i<comboParticles;i++){
+            float px=comboPX[i],py=comboPY[i];
+            float dx=motion?burst*((i*37%41)-20):0;
+            float dy=motion?burst*((i*19%27)-13):0;
+            paint.setColor(withAlpha(ink,alpha));
+            c.drawCircle(210+px+dx,top+py+dy,1.72f,paint);
         }
-        bigNumber(c,combo.label(),210,y+8,25,withAlpha(ConsoleUi.ink(fill),alpha),2*half-20f);
-        c.restore();
+        for(int i=0;i<18;i++){
+            float sign=i<9?-1f:1f;
+            float spread=motion?Math.min(1f,age/.65f)*25:0;
+            float x=210+sign*(100+(i%9)*7+spread);
+            float y=top+12+(i*17%47);
+            paint.setColor(withAlpha(theme.forTier(2+i%6),alpha));
+            c.drawCircle(x,y,2f+i%4,paint);
+        }
     }
 
     private void drawRescueSelection(Canvas c,float h){
