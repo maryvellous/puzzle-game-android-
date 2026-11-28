@@ -220,11 +220,11 @@ final class GameSave {
         // score from the persisted number of merges at each tier.
         if(state.optInt("scoringVersion",1)<2) {
             w.score=scoreFromMerges(tiers);
-            if(w.spec.endless) {
-                w.earnedErases=(int)Math.min(2_000_000_000L,
-                        w.score/BlobWorld.ERASE_EVERY_POINTS);
-                w.eraseCount=Math.max(0,w.earnedErases-w.usedErases);
-            }
+        }
+        // Apply the current POP threshold also to old saves, preserving usage.
+        if(w.spec.endless) {
+            w.earnedErases=(int)Math.min(2_000_000_000L,w.score/BlobWorld.ERASE_EVERY_POINTS);
+            w.eraseCount=Math.max(0,w.earnedErases-w.usedErases);
         }
         byte[] raw=Base64.getDecoder().decode(state.getString("rng"));
         if(raw.length>2048)throw new IllegalArgumentException("Invalid RNG");
