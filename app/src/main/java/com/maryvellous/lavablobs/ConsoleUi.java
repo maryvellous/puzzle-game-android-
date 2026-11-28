@@ -50,6 +50,6 @@ final class ConsoleUi {
         body.addView(text(c,"Le nove taglie base",14));swatches(body,theme,true);
         body.addView(text(c,"Due blob della stessa taglia si fondono nella successiva. Oltre la nona, i colori si ripetono.",14));
         body.addView(text(c,"Tocca il recipiente o trascina il prossimo blob dal basso. Scuoti il telefono o premi Scuoti per liberare spazio.",14));
-        if(endless)body.addView(text(c,"POP: seleziona un blob da rimuovere quando hai una carica.",14));
+        if(endless)body.addView(text(c,"POP: guadagni una carica ogni 1.000 punti. Seleziona un blob da rimuovere quando hai una carica.",14));
     }
 }
