@@ -53,10 +53,18 @@ final class GameSave {
             JSONObject data=new JSONObject(new String(slot.readFully(),StandardCharsets.UTF_8));
             if(data.optInt("version")!=VERSION)return null;
             GameSpec spec=findSpec(data.getInt("id"));
-            if(spec==null||data.optBoolean("gameOver"))return null;
+            if(spec==null)return null;
+            // A stopped endless run with a POP is a recoverable checkpoint.
+            if(data.optBoolean("gameOver")&&!recoverableSnapshot(spec,data))return null;
             if(spec.shape>=14&&(data.optInt("shape",-1)!=spec.shape||data.optInt("roundedGeometry",0)!=1))return null;
             return new Snapshot(spec,data);
         }catch(Exception ignored){return null;}
+    }
+
+    static boolean recoverableSnapshot(GameSpec spec,JSONObject data){
+        if(spec==null||!spec.endless||!data.optBoolean("gameOver")||data.optInt("eraseCount",0)<1)return false;
+        JSONArray bodies=data.optJSONArray("blobs");
+        return bodies!=null&&bodies.length()>0;
     }
 
     static GameSpec findSpec(int id){
@@ -92,7 +100,7 @@ final class GameSave {
     }
 
     boolean save(GameSpec spec,BlobWorld world,float aimX,boolean eraseMode,float activeSeconds){
-        if(world.gameOver){clear();return true;}
+        if(world.gameOver&&!world.canRecoverWithPop()){clear();return true;}
         final Capture snapshot;
         try {snapshot=new Capture(spec,world,aimX,eraseMode,activeSeconds);}
         catch(Exception e){android.util.Log.w("LavaSave","Snapshot failed",e);return false;}
