@@ -1,5 +1,5 @@
 # Lava Blob — Piano di recupero prestazioni
-**28 novembre 2026 · F0–F2 autorizzate e implementazione iniziale in collaudo.** Ramo `refactor/technical-debt-roadmap`, PR #27. Priorità P0 prima di tutorial, musica, bilanciamento e consegna privata.
+**29 novembre 2026 · F0–F2 accettate dall'autrice come baseline main; F3 sospesa.** Ramo `refactor/technical-debt-roadmap`, PR #27. Priorità P0 prima di tutorial, musica, bilanciamento e consegna privata.
 
 ## Baseline reale
 Report fornito dall'autrice il 28/11: 1.1.0-ui-preview, livello 0, shape 14, 1080×2267. Build/commit esatto non presente nel report: non attribuire i dati a un commit specifico. Device di riferimento Redmi Note 14 5G; confermare nel prossimo export. I dati sono aggregati di una sessione reale, non benchmark controllato; non misurano GPU, thermal state o p95/p99. Scatti soprattutto quando si lanciano più blob rapidamente.
@@ -75,3 +75,6 @@ UI Preview #31, rev 62815f15319ee0b8e461368ab36c639acc5454b8; Redmi 24094RAD4G, 
 Ultimi 20 s: 8–10 blob, 371 frame, 60.1 FPS, 0 gap >25 ms; 11–15 blob, 831 frame, 60 FPS, 2 gap >25 ms. Fase 11–15: 2778 tick, membrane 1.115 ms, contatti+probe 1.543 ms, pareti+probe .735 ms, integrate .052, merge .008, pairs .008, adesioni .025, finish .042, probe boundaries+entry .197; 48.7 candidati/tick. Salvataggi misurati lato UI, non durata scrittura su disco.
 Gate: in questa sessione tutti i bucket raggiungono FPS, tick/s, media fisica e checkpoint, gap lenti <2%; p99 gap rispettato; p95 <21 ms a 5–7 non dimostra il limite <=20 ms, altri bucket conformi. Nessun campione 16+. Il miglioramento osservato a 11–15 è 25.3→59.8 FPS e 15.95→3.73 ms/tick, ma non è attribuibile interamente alle patch senza ripetere shape 14. 
 Decisione: non iniziare F3 né ulteriori ottimizzazioni speculative. Ripetere shape 14 in condizioni comparabili, verificare percezione e persistenza (pausa/Home/riapertura, process kill), controllare CI completa e accettazione finestra di perdita del checkpoint asincrono. Nessuna approvazione merge implicita.
+
+## Accettazione — 29 novembre 2026
+L'autrice conferma «è perfetto. mergiamo tutto. questa è la nuova versione main». F0–F2 accettate come baseline; nessuna F3. CI UI #31, #33 e CI completa #289 verdi. Il confronto Android riguarda recipienti diversi; restano prove aggiuntive di robustezza e persistenza (inclusa finestra di perdita dell'ultimo checkpoint su kill improvviso). Non confondere l'approvazione al merge con autorizzazione a release o consegna. Riprendere da main.
