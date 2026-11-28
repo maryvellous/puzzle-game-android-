@@ -43,6 +43,7 @@ public class PrivatePlaytestPrepTest {
         BlobWorld old=new BlobWorld(new Random(9),spec);
         old.score=3900;old.earnedErases=1;old.usedErases=1;old.eraseCount=0;
         JSONObject saved=GameSave.encode(spec,old,210,false);
+        saved.remove("popEveryPoints"); // older build: threshold was 2,000
         BlobWorld restored=new BlobWorld(new Random(1),spec);
         GameSave.restore(restored,saved);
         assertEquals(3900L,restored.score);
