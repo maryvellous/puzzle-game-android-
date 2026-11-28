@@ -1,17 +1,17 @@
 # Stato tecnico e passaggio alla fase di prodotto
-**28 novembre 2026 · consolidamento verificato, anteprima prodotto in collaudo**
+**29 novembre 2026 · baseline approvata dall'autrice**
 
 ## Stato
-[PR #27](https://github.com/maryvellous/puzzle-game-android-/pull/27), non ancora integrata in main. Sorgente verificata: [5569e3c](https://github.com/maryvellous/puzzle-game-android-/commit/5569e3cebe4fe1c7d77b7db50cdd6b560b26b02a), [CI #253](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46097012021), merge CI 07d52d59b89dc767cc647ab56239a7c0f6b9c1cd. Baseline percettiva [43aca8e](https://github.com/maryvellous/puzzle-game-android-/tree/baseline/late-game-approved-2026-11-28), CI #238: maggiore fluidità e nessun frittino percepito durante la prova. Non è una misura strumentale FPS/underrun. Nessuna distribuzione eseguita.
+[PR #27](https://github.com/maryvellous/puzzle-game-android-/pull/27), approvata per l'integrazione in main il 29 novembre. Sorgente verificata: [5569e3c](https://github.com/maryvellous/puzzle-game-android-/commit/5569e3cebe4fe1c7d77b7db50cdd6b560b26b02a), [CI #253](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46097012021), merge CI 07d52d59b89dc767cc647ab56239a7c0f6b9c1cd. Baseline percettiva [43aca8e](https://github.com/maryvellous/puzzle-game-android-/tree/baseline/late-game-approved-2026-11-28), CI #238: maggiore fluidità e nessun frittino percepito durante la prova. Non è una misura strumentale FPS/underrun. Nessuna distribuzione eseguita.
 
-**Ramo di lavoro attuale:** `refactor/technical-debt-roadmap`, ultimo commit applicativo `29624f4a4e0079ebd6a565e8667c92d7011c1a3a` (logo Home, CI/visione da confermare); ultimo APK verificato da `96d4493fe66fe06dd16aab72e590a1ee4b200ac4`. [UI Preview 4](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46147627037) e [CI completa](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46147627030) entrambe verdi. [Artefatto APK](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46147627037/artifacts/15264287233). Home/HUD/12 recipienti storia implementati e in collaudo, non approvati per merge. Priorità immediata: collaudare la nuova ricostruzione del logo in forme morbide (non testo deformato; originale non trovato nella storia consultata); verificare spaziatura e diagnosticare rallentamento 8–10 blob sul telefono. Requisiti, feedback e passaggio di sessione in [PRIVATE_PLAYTEST.md](PRIVATE_PLAYTEST.md).
+**Baseline di lavoro approvata:** PR #27, UI Preview #31 (rev `62815f15319ee0b8e461368ab36c639acc5454b8`), [CI preview #31](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46180964017), [CI completa #289](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46181033933). Home, HUD, 12 recipienti e recupero prestazioni approvati per main. Ripartire da main per i prossimi interventi.
 
 ## Priorità operativa — fluidità Android
-Report reale del 28 novembre (shape 14): 43.2 FPS con 8–10 blob, 25.3 FPS con 11–15; fisica dominante nel tempo UI. [Piano di recupero prestazioni](PERFORMANCE_RECOVERY_PLAN.md): baseline, obiettivi, profilazione per fase, ottimizzazioni conservative, checkpoint e gate dispositivo. Priorità P0; F0–F2 implementazione iniziale in collaudo, F3 non avviata. Registro e risultati JVM nel piano; collaudo Android ancora aperto. Logo da approvare; tutorial, musica e bilanciamento sospesi fino alla verifica di fluidità.
+Report iniziale shape 14: 43.2 FPS con 8–10 blob, 25.3 con 11–15. Preview #31, shape 15: 60.1 e 59.8 FPS; giudizio dell'autrice «è perfetto», merge autorizzato. [Piano e misure](PERFORMANCE_RECOVERY_PLAN.md). F0–F2 accettate come baseline; F3 non necessaria per ora. Confronto indicativo tra forme diverse; ulteriori prove controllate e durabilità in caso di kill restano follow-up, non blocchi al merge.
 
 ## Interventi di recupero prestazioni
 - Diagnostica per fasi, finestre recenti e percentili; ricerca ray-crossing pareti e nearest edge conservativo. CI #20 e #25: stati/eventi identici, miglioramenti JVM documentati nel piano.
-- Checkpoint: snapshot immutabile e worker seriale latest-wins; test concorrenza/barriere aggiunti. Verificare su Android, inclusa finestra di durabilità al process kill. CI finale #31/#287 da confermare.
+- Checkpoint: snapshot immutabile e worker seriale latest-wins; test concorrenza/barriere aggiunti. Verificare su Android, inclusa finestra di durabilità al process kill. CI finale #31 e completa #289 verdi; collaudo Android approvato.
 
 ## Interventi conclusi
 | Area | Risultato |
@@ -36,7 +36,7 @@ Report reale del 28 novembre (shape 14): 43.2 FPS con 8–10 blob, 25.3 FPS con 
 - I test non certificano prestazioni GPU, latenza reale o underrun Android. Correggere regressioni riproducibili, non ottimizzare per principio.
 - Coda finita: osservazioni possono essere respinte; overflow autorevole invalida la sessione, eventi startup contati ma non riprodotti; errore device terminale senza recovery automatica. Non promettere assenza assoluta di perdite o GC.
 - Decoder Android MediaCodec e desktop FFmpeg non necessariamente bit-identici. Conservare test dei profili offline, asset e licenze.
-- Prima della consegna: approvazione prodotto, smoke test pacchetto normale, versione crescente, verifica firma e distribuzione esplicitamente autorizzata. Secret reali non ancora verificati. Main invariata.
+- Prima della consegna: approvazione prodotto, smoke test pacchetto normale, versione crescente, verifica firma e distribuzione esplicitamente autorizzata. Secret reali non ancora verificati. Merge autorizzato; distribuzione separata.
 
 ## Diagnostica su regressione
 Nelle build debug/`uiPreview`, menu Pausa → Copia dati prestazioni: `FrameProfile` aggrega tempi per numero di blob. Chiedere export dopo aver riprodotto il rallentamento; separare tempo fisica/tick, Canvas CPU, intervalli frame, UI e salvataggi. Nessuna telemetria remota; non misura il tempo GPU.
