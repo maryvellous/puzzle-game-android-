@@ -6,3 +6,5 @@
 - Preservare solver, comportamento sonoro, campioni, fusioni complete, salvataggi. UI, silhouette dei contenitori e bilanciamento possono evolvere intenzionalmente: distinguere modifiche di prodotto da refactor. Non disattivare gate per far passare cambiamenti.
 - Commit mirati, test proporzionati; distinguere codice scritto, CI, collaudo dispositivo e distribuzione. JDK 17, SDK 35, Gradle 8.9.
 - Nessun force-push, merge o pubblicazione non autorizzati; non esporre segreti, non cancellare dati utente. CI lava-blobs.yml, consegna firmata manuale su main, artifact-only per default. Non distribuire preview debug o campioni audio come sound pack.
+
+- Alpha: modalità Infinita usa gli stessi dodici recipienti sbloccati nella storia, record indipendenti; legacy solo ripresa salvataggio/regressioni. Vedi PRIVATE_PLAYTEST.md.
