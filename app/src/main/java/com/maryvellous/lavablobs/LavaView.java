@@ -47,10 +47,9 @@ public final class LavaView extends View {
     private boolean lifecyclePaused;
     private final SharedPreferences uiPreferences;
     private final Onboarding onboarding;
-    private int musicVolume;
     private int uiAction;
     private float touchX,touchY;
-    private static final int UI_NONE=0,UI_SOUND=1,UI_MUSIC=2,UI_HELP=3,UI_PAUSE=4,UI_SHAKE=5,UI_EXTRA=6,UI_RETRY=7,UI_HOME=8,UI_NEXT=9,UI_RESCUE=10,UI_RESCUE_CANCEL=11,UI_SKIP_TUTORIAL=12;
+    private static final int UI_NONE=0,UI_SOUND=1,UI_HELP=3,UI_PAUSE=4,UI_SHAKE=5,UI_EXTRA=6,UI_RETRY=7,UI_HOME=8,UI_NEXT=9,UI_RESCUE=10,UI_RESCUE_CANCEL=11,UI_SKIP_TUTORIAL=12;
     private float panelTop(float h){return GameConsoleLayout.panelTop(h);}
     private float panelY(float h,float y){return GameConsoleLayout.panelY(h,y);}
     private Vessel layoutVessel;
@@ -148,7 +147,6 @@ public final class LavaView extends View {
         uiPreferences=context.getSharedPreferences("lava_blobs",Context.MODE_PRIVATE);
         onboarding=new Onboarding(uiPreferences.getInt(Onboarding.KEY,Onboarding.SELECT),step->uiPreferences.edit().putInt(Onboarding.KEY,step).apply());
         if(!spec.endless&&!spec.trial)onboarding.selectedStory();
-        musicVolume=uiPreferences.getInt("music_volume",70);
         // Approved refined + aggregated audio in every gameplay build.
         audio=new V2GameSound(context);
         theme=new ThemeStore(context).current();
@@ -562,8 +560,7 @@ public final class LavaView extends View {
         label(c,place,75,36,14,theme.text,true);
         bigNumber(c,spec.name.replace("Infinita · ",""),75,58,14,theme.text,132);
         iconButton(c,176,40,theme.forTier(2),audio.effectsEnabled()?"♪":"×");
-        iconButton(c,239,40,theme.forTier(5),"♫");
-        iconButton(c,302,40,theme.forTier(4),"?");
+        iconButton(c,270,40,theme.forTier(4),"?");
         iconButton(c,365,40,theme.forTier(6),"Ⅱ");
         c.restore();
         float y=entryY(h),p=panelTop(h);
@@ -658,24 +655,22 @@ public final class LavaView extends View {
         }
         showSheet("Come si gioca",body);
     }
-    private void volume(LinearLayout body,String title,int initial,boolean music){
+    private void volume(LinearLayout body,String title,int initial){
         TextView value=ConsoleUi.text(getContext(),title+" · "+initial+"%",16);body.addView(value);
         SeekBar seek=new SeekBar(getContext());seek.setMax(100);seek.setProgress(initial);body.addView(seek);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onProgressChanged(SeekBar bar,int n,boolean user){
                 value.setText(title+" · "+n+"%");
-                if(music){musicVolume=n;uiPreferences.edit().putInt("music_volume",n).apply();}
-                else audio.setVolumePercent(n);
+                audio.setVolumePercent(n);
                 invalidate();
             }
             @Override public void onStartTrackingTouch(SeekBar bar){}
             @Override public void onStopTrackingTouch(SeekBar bar){}
         });
-        if(music)body.addView(ConsoleUi.text(getContext(),"Volume predisposto per la colonna sonora, non ancora inclusa.",13));
     }
-    private void openVolume(boolean music){
-        LinearLayout body=ConsoleUi.column(getContext());volume(body,music?"Musica":"Effetti sonori",music?musicVolume:audio.volumePercent(),music);
-        showSheet(music?"Musica":"Suoni",body);
+    private void openVolume(){
+        LinearLayout body=ConsoleUi.column(getContext());volume(body,"Effetti sonori",audio.volumePercent());
+        showSheet("Suoni",body);
     }
     private void copyFrameProfile(){
         android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getContext().getSystemService(Context.CLIPBOARD_SERVICE);
@@ -686,7 +681,7 @@ public final class LavaView extends View {
     }
     private void openPause(){
         LinearLayout body=ConsoleUi.column(getContext());
-        volume(body,"Effetti sonori",audio.volumePercent(),false);volume(body,"Musica",musicVolume,true);
+        volume(body,"Effetti sonori",audio.volumePercent());
         ConsoleUi.action(body,"Riprendi",theme.forTier(4),()->dismissSheet());
         ConsoleUi.action(body,"Ricomincia",theme.forTier(3),()->{
             if(modal==null)return;
@@ -896,8 +891,7 @@ public final class LavaView extends View {
         float headerOffset=Math.max(0,Math.min(14,(h-780)*.12f));
         if(y>=15+headerOffset&&y<=65+headerOffset){
             if(x>=151&&x<=201)return UI_SOUND;
-            if(x>=214&&x<=264)return UI_MUSIC;
-            if(x>=277&&x<=327)return UI_HELP;
+            if(x>=245&&x<=295)return UI_HELP;
             if(x>=340&&x<=390)return UI_PAUSE;
         }
         float tt=tutorialTop(h);
@@ -908,8 +902,7 @@ public final class LavaView extends View {
     }
     private void doAction(int a){
         switch(a){
-            case UI_SOUND:openVolume(false);break;
-            case UI_MUSIC:openVolume(true);break;
+            case UI_SOUND:openVolume();break;
             case UI_HELP:openHelp();break;
             case UI_PAUSE:openPause();break;
             case UI_SKIP_TUTORIAL:onboarding.skip();break;
