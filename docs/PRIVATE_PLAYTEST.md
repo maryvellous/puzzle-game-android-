@@ -96,3 +96,6 @@ Decisione alpha: colonna sonora originale da sviluppare in seguito (pianoforte m
 
 ### Icona ufficiale alpha
 Approvata dall'autrice: 05A — Presa morbida, lava/magenta (Tema 3). Fondo #322E32, blob #FB6204 e #A20096; nessun volto, testo, riflesso o gradiente. Contorni originali conservati, scala 94% come default del laboratorio. Sorgente [SVG](design/lava-blob-icon-05a.svg); adaptive icon Android con foreground vettoriale e background separati, dichiarata in manifest anche come roundIcon; minSdk 26. Controllare ritaglio e riconoscibilità nel launcher reale al collaudo; non richiede modifica dei dati partita. Inclusa in PR #29, main invariata.
+
+### Nomi dei livelli — alpha
+Nomi brevi, una parola, coerenti con le silhouette: Vaso, Coppa, Ampolla, Caraffa, Fiala, Onde, Bolla, Clessidra, Goccia, Ovale, Nodo, Lobi. Infinita: Vaso, Anfora, Onde (modalità indicata separatamente). Fixture interne di confronto A/B/C invariate. Solo etichette: ID, profili geometrici, obiettivi, progressi e regole invariati.
