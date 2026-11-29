@@ -28,6 +28,7 @@ public final class HomeView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG),letter=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path(),glyph=new Path(),warped=new Path();
     private final android.content.SharedPreferences uiPreferences;
+    private final Onboarding onboarding;
     private boolean showScrollHint;
     private float hintAlpha=1f;
     private ValueAnimator hintAnimator;
@@ -41,6 +42,7 @@ public final class HomeView extends View {
     HomeView(Context context,ProgressStore progress,Listener listener,Runnable resume,GameSave gameSave){
         super(context);this.progress=progress;this.listener=listener;this.resume=resume;
         uiPreferences=context.getSharedPreferences("lava_blobs",Context.MODE_PRIVATE);
+        onboarding=new Onboarding(uiPreferences.getInt(Onboarding.KEY,Onboarding.SELECT),step->uiPreferences.edit().putInt(Onboarding.KEY,step).apply());
         showScrollHint=!uiPreferences.getBoolean("home_carousel_swiped_v1",false);
         saved=gameSave.peek();themeStore=new ThemeStore(context);selectedTheme=themeStore.selection();theme=themeStore.current();
         if(!showScrollHint)hintAlpha=0;
@@ -68,7 +70,12 @@ public final class HomeView extends View {
         flat(c,22,22,398,99,32,theme.forTier(BlobTitle.backing(selectedTheme)));
         float t=ValueAnimator.areAnimatorsEnabled()?(System.nanoTime()-start)/1e9f:0;
         BlobTitle.drawHome(c,letter,paint,glyph,warped,theme,selectedTheme,t,55,79);
-        textCentered(c,endless?"Scegli un recipiente":"Scegli un livello",210,122,15,theme.text,true);
+        if(onboarding.active()){
+            String hint=onboarding.step()==Onboarding.SELECT?"1/4 · Scegli un livello": "Continua il tutorial";
+            textCentered(c,hint,164,122,15,theme.text,true);
+            flat(c,315,105,398,130,12,theme.forTier(3));
+            textCentered(c,"Salta",356,122,13,ConsoleUi.ink(theme.forTier(3)),true);
+        }else textCentered(c,endless?"Scegli un recipiente":"Scegli un livello",210,122,15,theme.text,true);
         c.save();c.clipRect(0,top(),W,bottom());
         int f=focus();for(int i=0;i<specs().length;i++)if(i!=f&&Math.abs(i-position)<2.5f)drawCard(c,i);
         drawCard(c,f);c.restore();
@@ -151,6 +158,9 @@ public final class HomeView extends View {
                 if(dragging){int target=HomeCarousel.target(downPosition,position,downY-y,step(),specs().length);if(!endless&&target>HomeCarousel.nearest(downPosition,specs().length))dismissScrollHint();snap(target);return true;}
                 if(Math.abs(x-downX)>18||Math.abs(y-downY)>18)return true;
                 performClick();
+                if(onboarding.active()&&x>=315&&x<=398&&y>=105&&y<=130&&downX>=315&&downX<=398&&downY>=105&&downY<=130){
+                    onboarding.skip();invalidate();return true;
+                }
                 if(y>=consoleTop()&&downY>=consoleTop()){
                     if(saved!=null&&x>=22&&x<=398&&downX>=22&&downX<=398&&y>=consoleTop()+12&&y<=consoleTop()+68&&downY>=consoleTop()+12&&downY<=consoleTop()+68){resume.run();return true;}
                     if(y>=controlsTop()&&downY>=controlsTop()){if(x<190)switchMode();else if(x<331)showThemes();else showHelp();}
@@ -180,6 +190,15 @@ public final class HomeView extends View {
     private void showHelp(){
         LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,endless);
         body.addView(ConsoleUi.text(getContext(),"Condividi volontariamente un file con le statistiche delle ultime partite. Nessun invio automatico.",14));
+        ConsoleUi.action(body,"Ripeti tutorial",theme.forTier(4),()->{
+            onboarding.repeatHome();
+            if(endless)switchMode();
+            if(modal!=null)modal.dismiss();
+            invalidate();
+        });
+        if(onboarding.active())ConsoleUi.action(body,"Salta tutorial",theme.forTier(3),()->{
+            onboarding.skip();if(modal!=null)modal.dismiss();invalidate();
+        });
         ConsoleUi.action(body,"Esporta dati partite",theme.forTier(5),()->progress.exportReport(saved));
         modal=ConsoleUi.sheet(getContext(),"Come si gioca",body);modal.setOnDismissListener(d->modal=null);modal.show();
     }
