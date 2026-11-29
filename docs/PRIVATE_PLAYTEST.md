@@ -30,8 +30,8 @@ Ramo `feature/combo-pop-recovery`, partito da main `546d9a9`. L'autrice vuole te
 - CI precedente #53 e completa #313 verdi (combo e recupero POP); nuova CI e prova Android dell'hug necessarie. Non dichiarare riconoscimento calibrato o fluidità confermata prima della prova.
 
 ## Prima della consegna ai tester
-1. Decidere se includere tutorial contestuale e musica ora o rimandarli: aiuto statico già presente, musica non inclusa, volume musica solo predisposto. Se rimandata, evitare un controllo musicale che prometta una traccia inesistente.
-2. Un'unica prova integrata su Android: 500 punti e sblocco, extra, combo/bonus e leggibilità, hug (falsi positivi e frequenza), POP normale e recupero (annulla, chiusura e riapertura), export JSON ricevuto, salvataggi e fluidità/audio in late game.
+1. Tutorial contestuale implementato; resta decidere e integrare la musica (non inclusa, volume solo predisposto) o rimandarla e nascondere i controlli musicali.
+2. Un'unica prova integrata su Android: 500 punti e sblocco, extra, onboarding completo, salto/ripeti e persistenza, combo/bonus e leggibilità, hug (falsi positivi e frequenza), POP normale e recupero (annulla, chiusura e riapertura), export JSON ricevuto, salvataggi e fluidità/audio in late game.
 3. Correggere solo difetti emersi; integrare PR #29 dopo OK. Nuova versione firmata da main, superiore alla 1.1.1 (19) richiesta separatamente; verificare firma, APK non debug e checksum. Stato della richiesta 1.1.1 da verificare nel workflow production.
 4. Consegna privata ai tre tester dopo autorizzazione, con istruzioni brevi e richiesta volontaria del JSON; raccogliere feedback per bilanciamento.
 
@@ -44,7 +44,7 @@ Il level design è integrato nei quattro filoni, non una fase isolata.
 | Home | Implementata: carosello verticale con snap animato, suggerimento «Scorri in basso per gli altri livelli» che scompare dopo il primo avanzamento, console bianca fissa, switch Infinita, Temi (popup dismissibile toccando fuori), aiuto, esportazione dati. Continua partita a tutta larghezza nella console, sopra i tre comandi, solo con salvataggio. Miniature con geometrie effettive. Nuovo logo incluso nella baseline approvata. |
 | Forme | 12 livelli storia, profili 14–25, raccordi ellittici reali su entrambe le basi, 80 fasce/162 segmenti; disegno e collisioni condividono il contorno. Tratto d'ingresso piatto funzionale. Fixture 0–13 e tre recipienti Infinita conservati. Ciambella rinviata su richiesta: non introdurre ostacoli interni ora. Obiettivo principale 500 punti per ogni livello nella baseline preparazione tester; extra invariati. POP ogni 1000 in Infinita. |
 | HUD | Console scelta dall'autrice. [Mockup definitivo](mockups/console.html). Superficie bianca neutra indipendente dal tema; pulsanti con colori intermedi (mai colore 1); prossimo blob adiacente all'ingresso, indicatore chiaro e countdown; punteggio/obiettivi; Scuoti e Extra o POP sopra la scala delle nove taglie, senza numeri, contorni o target evidenziato. Pausa effettiva e conferma riavvio, aiuto, risultato e prossimo livello; suoni regolabili, volume musica predisposto ma nessuna traccia musicale. Adattamento visivo con trasformazione touch inversa, senza alterare capacità fisica. |
-| Tutorial/onboarding | Aiuto sintetico già implementato: «Unisci abbastanza blob per raggiungere l'obiettivo prima che finisca lo spazio», scala completa e comandi. Suggerimento Home presente. Tutorial contestuale giocabile del primo vasetto ancora da progettare, con skip/ripeti, eventi reali e POP solo Infinita. Non introdurlo incidentalmente durante il fix logo. |
+| Tutorial/onboarding | Aiuto sintetico già implementato: «Unisci abbastanza blob per raggiungere l'obiettivo prima che finisca lo spazio», scala completa e comandi. Suggerimento Home presente. Tutorial contestuale implementato sul ramo PR #29: quattro passaggi non bloccanti, salta/ripeti, avanzamento a eventi reali, stato locale persistente. Verifica Android ancora aperta. |
 
 ## Evidenze e limiti
 
@@ -85,3 +85,9 @@ Classificare bug bloccanti, problemi UX, bilanciamento e preferenze personali. C
 CI [preview #40](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46202372838) e [completa #297](https://github.com/maryvellous/puzzle-game-android-/actions/runs/46202372730) superate. Merge autorizzato; resta da verificare sul telefono condivisione/ricezione del JSON e pacchetto firmato. Nessuna pubblicazione autorizzata.
 
 Main separata: richiesta privata firmata 1.1.1 (19) in [release-requests/private-1.1.1-19.md](https://github.com/maryvellous/puzzle-game-android-/blob/main/release-requests/private-1.1.1-19.md); esclude PR #29. L'esito della firma e l'artefatto devono essere verificati in Actions, nessuna pubblicazione pubblica.
+
+## Onboarding — quattro azioni reali
+- Home: 1/4 seleziona un livello storia; non viene avanzato per semplice scorrimento o scelta annullata. Avanzamento all'apertura del livello, non in Infinita.
+- In partita: 2/4 tocca il recipiente o trascina il prossimo blob (solo lancio riuscito); 3/4 unisci due blob della stessa taglia per fare punti (evento di fusione reale); 4/4 scuoti il telefono o premi Scuoti (soltanto se ci sono blob). Completamento con breve conferma. Suggerimenti compatti, evidenza del vassoio o del pulsante Scuoti; nessun blocco del gioco, nessuna modifica al solver o RNG. Celebrazioni hanno precedenza sul suggerimento.
+- Stato persistente locale `onboarding_step_v1`; Salta disponibile in Home e partita, Ripeti tutorial in Aiuto Home o ripeti i tre passaggi di gioco in Aiuto partita. Nessun reset della partita richiesto. Installazioni già esistenti senza flag vedono il tutorial una volta. Test unitari ordine eventi, skip/ripeti e persistenza logica; prova grafica, input e lifecycle sul telefono ancora necessaria.
+- CI hug #57 e completa #317 verdi; nuova CI onboarding da verificare. Main non modificata.
