@@ -66,3 +66,5 @@ Anteprima PR #29: BLOB HUG! è un effetto particellare senza bonus per sovrappos
 Onboarding PR #29: quattro passaggi contestuali non bloccanti — seleziona livello storia, lancia (tap/drag), fondi e scuoti. Avanzamento a eventi reali, skip/ripeti da Aiuto, stato persistente. Da collaudare insieme alle nuove meccaniche.
 
 Alpha: nessuna musica; pulsante e slider musicali rimossi finché non saranno disponibili le tracce originali. Volume degli effetti sonori invariato.
+
+Infinita è una modalità dei medesimi dodici livelli: sblocchi storia condivisi, geometrie identiche, record indipendenti; nessuna nuova partita sui tre profili legacy (ripresa salvataggi preservata).
