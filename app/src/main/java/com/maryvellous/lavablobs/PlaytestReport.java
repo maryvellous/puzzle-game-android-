@@ -16,6 +16,7 @@ final class PlaytestReport {
         data.put("mode",spec.trial?"vessel_trial":spec.endless?"endless":"level");
         data.put("vesselHeight",Math.round(world.vessel.bottom-world.vessel.top));
         data.put("level",spec.id);
+        if(spec.storyIndex()>=0)data.put("storyLevel",spec.storyIndex()+1);
         data.put("vessel",spec.shape);
         data.put("finished",finished);
         data.put("points",world.score);
