@@ -63,6 +63,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     }
 
     private void play(GameSpec spec) {
+        if(!spec.selectable(progress.highestUnlocked()))return;
         // Exactly one active game: never overwrite without an explicit choice.
         GameSave.Snapshot saved=session.peek();
         if(saved!=null) {
