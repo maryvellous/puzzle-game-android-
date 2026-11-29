@@ -149,6 +149,12 @@ final class Vessel {
             case 23:return 370f;
             case 24:return 370f;
             case 25:return 340f;
+            case 26:return 370f;
+            case 27:return 380f;
+            case 28:return 385f;
+            case 29:return 355f;
+            case 30:return 360f;
+            case 31:return 380f;
             default:return 340f;
         }
     }
@@ -186,6 +192,13 @@ final class Vessel {
             case 23:return 80f+83f*(float)Math.pow(bell,.8);
             case 24:return 100f+50f*bell-25f*bump(t,.48f,.13f);
             case 25:return 84f+66f*bell+20f*(float)Math.sin(3*Math.PI*t);
+            // Experimental silhouettes: asymmetric corridors, repeating lobes and deep pinches.
+            case 26:return 112f-14f*bump(t,.50f,.18f); // Serpente
+            case 27:return 96f+55f*(bump(t,.18f,.105f)+bump(t,.50f,.105f)+bump(t,.82f,.105f)); // Trifoglio
+            case 28:return 104f+9f*bell; // Saetta
+            case 29:return 147f-68f*bump(t,.28f,.12f)-68f*bump(t,.72f,.12f); // Morsa
+            case 30:return 103f+54f*bump(t,.29f,.22f)+20f*bump(t,.79f,.15f); // Conchiglia
+            case 31:return 108f+27f*(bump(t,.20f,.12f)+bump(t,.47f,.12f)+bump(t,.74f,.12f)); // Cactus
             default:return 125f;
         }
     }
@@ -203,6 +216,12 @@ final class Vessel {
         if(kind==23)return -31f*bell(t);
         if(kind==24)return 25f*(float)Math.sin(2*Math.PI*t);
         if(kind==25)return -24f*(float)Math.sin(Math.PI*t);
+        if(kind==26)return 65f*(float)Math.sin(2*Math.PI*t)*(.55f+.45f*bell(t));
+        if(kind==27)return 0f;
+        if(kind==28)return 68f*bell(t)*(float)Math.sin(3*Math.PI*t);
+        if(kind==29)return 24f*(float)Math.sin(2*Math.PI*t);
+        if(kind==30)return -35f*bell(t)+14f*(float)Math.sin(2*Math.PI*t);
+        if(kind==31)return 47f*(bump(t,.20f,.12f)-bump(t,.47f,.12f)+bump(t,.74f,.12f));
         return 0f;
     }
     private static float bell(float t){return (float)Math.sin(Math.PI*t);}

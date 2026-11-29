@@ -30,7 +30,13 @@ final class GameSpec {
         new GameSpec(8,"Goccia",22,500,2450,9,40,false),
         new GameSpec(9,"Ovale",23,500,2850,9,44,false),
         new GameSpec(10,"Nodo",24,500,2750,9,48,false),
-        new GameSpec(11,"Lobi",25,500,2900,10,52,false)
+        new GameSpec(11,"Lobi",25,500,2900,10,52,false),
+        new GameSpec(12,"Serpente",26,500,2500,8,40,false),
+        new GameSpec(13,"Trifoglio",27,500,2600,8,42,false),
+        new GameSpec(14,"Saetta",28,500,2500,8,42,false),
+        new GameSpec(15,"Morsa",29,500,2700,9,46,false),
+        new GameSpec(16,"Conchiglia",30,500,2700,9,46,false),
+        new GameSpec(17,"Cactus",31,500,2800,9,48,false)
     };
 
     // Historical vessels retained for existing checkpoints and exact regression fixtures.
@@ -42,7 +48,7 @@ final class GameSpec {
     };
 
     // Separate stable IDs preserve independent records without colliding with
-    // legacy endless (-1..-3), trials (-10..-12), or story (0..11).
+    // legacy endless (-1..-3), trials (-10..-12), or story (0..17).
     private static final int ENDLESS_ID_BASE=-100;
     static final GameSpec[] ENDLESS_LEVELS=buildEndlessLevels();
     private static GameSpec[] buildEndlessLevels(){

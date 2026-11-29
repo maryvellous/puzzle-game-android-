@@ -26,9 +26,28 @@ public class NewUiGeometryTest {
             }
         }
     }
+    @Test public void experimentalShapesKeepClearInlets(){
+        for(int i=12;i<GameSpec.LEVELS.length;i++){
+            GameSpec s=GameSpec.LEVELS[i];
+            assertEquals(i,s.id);
+            assertEquals(i+14,s.shape);
+            for(float h:new float[]{620f,780f,850f,1200f}){
+                Vessel v=new Vessel(s.shape,h);
+                for(int row=0;row<=v.segments;row++){
+                    float right=v.xs[row],left=v.xs[v.xs.length-1-row];
+                    assertTrue(s.name,left>=20f&&right<=400f);
+                    assertTrue(s.name,right-left>=90f);
+                }
+                BlobWorld w=new BlobWorld(new Random(9),s);w.setHeight(h);
+                for(int tier=0;tier<5;tier++){
+                    w.nextTier=tier;assertTrue(s.name+" tier "+tier,w.canLaunchAnywhere());
+                }
+            }
+        }
+    }
     @Test public void snappingNeverCrossesBounds(){
         assertEquals(0,HomeCarousel.target(0,0,-100,120,12));
-        assertEquals(11,HomeCarousel.target(11,11,100,120,12));
+        assertEquals(17,HomeCarousel.target(17,17,100,120,18));
         assertEquals(4,HomeCarousel.target(3,3.22f,30,120,12));
         assertEquals(2,HomeCarousel.target(3,2.78f,-30,120,12));
     }
