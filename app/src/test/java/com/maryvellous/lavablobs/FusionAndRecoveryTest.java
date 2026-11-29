@@ -5,19 +5,7 @@ import org.json.JSONObject;
 import java.util.Random;
 import static org.junit.Assert.*;
 
-public class ComboAndRecoveryTest {
-    @Test public void celebrationHoldsForAtLeastOneAndAHalfSeconds(){
-        ComboTracker c=new ComboTracker();
-        c.merge(1,0);assertFalse(c.visible());
-        c.merge(2,5);assertEquals(2,c.count());assertEquals("BLOB! ×2",c.label());
-        assertEquals("+5",c.bonusLabel());
-        c.advance(1.5f);assertTrue(c.visible());
-        c.merge(1,0);assertTrue(c.visible());
-        c.merge(3,10);assertEquals(3,c.count());assertEquals(0f,c.age(),0f);
-        c.advance(ComboTracker.DISPLAY_SECONDS);assertFalse(c.visible());
-        c.reset();assertEquals(0,c.count());
-    }
-
+public class FusionAndRecoveryTest {
     private static BlobWorld.Merge fuseOnce(BlobWorld w,float at){
         w.blobs.clear();w.adhesions.clear();w.time=at;
         w.blobs.add(new Blob(210,400,0,1f));w.blobs.add(new Blob(210,400,0,1f));
@@ -26,22 +14,24 @@ public class ComboAndRecoveryTest {
         assertEquals(1,events.size());return events.get(0);
     }
 
-    @Test public void realFusionsAwardOnlyIncrementalBonusAndPopAtThreshold() throws Exception{
+    @Test public void consecutiveFusionsAlwaysAwardBaseScoreAndPopAtThreshold() throws Exception{
         BlobWorld w=new BlobWorld(new Random(7),GameSpec.ENDLESS[0]);
-        w.score=976;
-        assertEquals(0L,fuseOnce(w,1f).bonusPoints);assertEquals(986L,w.score);
-        assertEquals(5L,fuseOnce(w,1.5f).bonusPoints);assertEquals(1001L,w.score);
+        w.score=970;
+        assertEquals(10,fuseOnce(w,1f).points);assertEquals(980L,w.score);
+        assertEquals(10,fuseOnce(w,1.1f).points);assertEquals(990L,w.score);
+        assertEquals(0,w.eraseCount);
+        assertEquals(10,fuseOnce(w,1.2f).points);assertEquals(1000L,w.score);
         assertEquals(1,w.eraseCount);
-        assertEquals(10L,fuseOnce(w,2f).bonusPoints);assertEquals(1021L,w.score);
-        assertEquals(15L,w.comboBonusPoints);assertEquals(3,w.maxCombo);
         JSONObject data=GameSave.encode(w.spec,w,210,false);
+        assertFalse(data.has("comboStreak"));assertFalse(data.has("comboBonusPoints"));
+        // Old checkpoints retain their awarded points, but not an active streak.
+        data.put("scoringVersion",3);data.put("comboStreak",9);data.put("comboBonusPoints",30);
         BlobWorld restored=new BlobWorld(new Random(3),w.spec);GameSave.restore(restored,data);
-        assertEquals(15L,restored.comboBonusPoints);assertEquals(3,restored.comboStreak);
-        assertEquals(15L,fuseOnce(restored,2.5f).bonusPoints);assertEquals(1046L,restored.score);
-        assertEquals(0L,fuseOnce(restored,4f).bonusPoints);assertEquals(1056L,restored.score);
-        assertEquals(30L,restored.comboBonusPoints);assertEquals(4,restored.maxCombo);
+        assertEquals(1000L,restored.score);assertEquals(1,restored.eraseCount);
+        assertEquals(10,fuseOnce(restored,1.3f).points);assertEquals(1010L,restored.score);
         JSONObject report=PlaytestReport.session(restored.spec,restored,true,3f,"test",1);
-        assertEquals(30L,report.getLong("comboBonusPoints"));assertEquals(4,report.getInt("maxCombo"));
+        assertFalse(report.has("comboBonusPoints"));assertFalse(report.has("maxCombo"));
+        assertEquals(4,report.getInt("scoringVersion"));
     }
 
     private static BlobWorld stopped(GameSpec spec,int charges){

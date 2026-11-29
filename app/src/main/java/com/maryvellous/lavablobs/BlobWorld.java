@@ -14,25 +14,18 @@ import java.util.Random;
 final class BlobWorld {
     static final float WIDTH = 420f, LEFT = 29f, RIGHT = 391f, TOP = 155f;
     static final int ERASE_EVERY_POINTS=1_000; // private playtest balance
-    static final float COMBO_WINDOW=1f;
 
     static final class Merge {
         final float x, y, radius;
         final int tier, points;
-        final int comboCount;
-        final long bonusPoints;
         // Non-breaking acoustic metadata; legacy SoundPool still reads x/y/tier.
         final int parentAId, parentBId, resultId;
         final float simulationTime;
         Merge(float x, float y, float radius, int tier, int points,
                 int parentAId, int parentBId, int resultId, float simulationTime) {
-            this(x,y,radius,tier,points,parentAId,parentBId,resultId,simulationTime,1,0L);
-        }
-        Merge(float x,float y,float radius,int tier,int points,int parentAId,int parentBId,
-                int resultId,float simulationTime,int comboCount,long bonusPoints){
+
             this.x=x; this.y=y; this.radius=radius;
             this.tier=tier; this.points=points;
-            this.comboCount=comboCount;this.bonusPoints=bonusPoints;
             this.parentAId=parentAId; this.parentBId=parentBId;
             this.resultId=resultId; this.simulationTime=simulationTime;
         }
@@ -97,9 +90,7 @@ final class BlobWorld {
     final GameSpec spec;
     Vessel vessel;
     float height=850f, time, blockedTime,checkClock;
-    long score,comboBonusPoints;
-    int comboStreak,maxCombo;
-    float lastComboTime=-1f;
+    long score;
     int nextTier,dropCount,mergeCount,maxTierReached;
     int earnedErases,usedErases,eraseCount;
     // Non-persistent event payload for the short cosmetic POP animation.
@@ -166,7 +157,7 @@ final class BlobWorld {
         blobs.clear();merges.clear();impacts.clear();impactTimes.clear();adhesions.clear();
         nextBlobId=1;
         if(contactProbe!=null)contactProbe.reset();
-        score=0;comboBonusPoints=0;maxCombo=0;resetCombo();time=0f;blockedTime=0f;checkClock=0f;gameOver=false;
+        score=0;time=0f;blockedTime=0f;checkClock=0f;gameOver=false;
         dropCount=0;mergeCount=0;maxTierReached=0;
         earnedErases=0;usedErases=0;eraseCount=0;
         java.util.Arrays.fill(mergesByTier,0);
@@ -246,7 +237,7 @@ final class BlobWorld {
         if(!canRecoverWithPop()||!removeBlobAt(x,y))return false;
         // Only a successful, paid POP reopens the same run. The normal
         // grace countdown starts afresh even if the inlet is still blocked.
-        gameOver=false;resetCombo();
+        gameOver=false;
         return true;
     }
 
@@ -373,30 +364,20 @@ final class BlobWorld {
         return dx*dx+dy*dy < limit*limit;
     }
 
-    void resetCombo(){comboStreak=0;lastComboTime=-1f;}
-    private long awardCombo(){
-        comboStreak=lastComboTime>=0f&&time>=lastComboTime&&time-lastComboTime<=COMBO_WINDOW
-                ?comboStreak+1:1;
-        lastComboTime=time;maxCombo=Math.max(maxCombo,comboStreak);
-        long bonus=5L*(comboStreak-1);
-        comboBonusPoints+=bonus;
-        return bonus;
-    }
 
     private void fuse(int i,int j,Blob a,Blob b) {
         float cx=(a.x+b.x)*.5f,cy=(a.y+b.y)*.5f;
         int points=GameSpec.pointsForMerge(a.tier);
         int nextTier=a.tier+1;
         blobs.remove(j);blobs.remove(i);
-        long bonus=awardCombo();
-        score+=points+bonus;
+        score+=points;
         mergeCount++;
         if(a.tier<mergesByTier.length)mergesByTier[a.tier]++;
         maxTierReached=Math.max(maxTierReached,nextTier);
         Blob born=new Blob(cx,cy,nextTier,.72f);
         assignBlobId(born);
         Merge event=new Merge(cx,cy,born.radius(),nextTier,points,
-                a.id,b.id,born.id,time,comboStreak,bonus);
+                a.id,b.id,born.id,time);
         merges.add(event);
         if(contactProbe!=null)contactProbe.merged(event);
         if(spec!=null&&spec.endless) {

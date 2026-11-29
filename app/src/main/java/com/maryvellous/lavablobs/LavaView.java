@@ -111,9 +111,9 @@ public final class LavaView extends View {
     private float blockedFlash;
     private long best;
     private boolean eraseMode,rescueSelecting;
-    private final ComboTracker combo=new ComboTracker();
+    private static final float HUG_DISPLAY_SECONDS=.16f+1.5f+.30f;
     private final BlobHugTracker hugs=new BlobHugTracker();
-    private float hugAge=ComboTracker.DISPLAY_SECONDS;
+    private float hugAge=HUG_DISPLAY_SECONDS;
 
     private static final class Wave {
         float x, y, r, age;
@@ -239,13 +239,11 @@ public final class LavaView extends View {
         int steps=paused()?0:simulationClock.advance(world);
         long physicsNs=perfLogging?System.nanoTime()-physicsStart:0L;
         advanceEffects(elapsed);
-        combo.advance(elapsed);
         if(world.score!=lastAnimatedScore){
             lastAnimatedScore=world.score;
             scorePulse=.33f;
         }
         for (BlobWorld.Merge merge : world.consumeMerges()) {
-            combo.merge(merge.comboCount,merge.bonusPoints);
             if(tutorialActive())onboarding.merged();
             // Audio observes the same authoritative fusion directly from BlobWorld.
             waves.add(new Wave(merge.x, merge.y, merge.radius, merge.tier));
@@ -260,10 +258,9 @@ public final class LavaView extends View {
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         }
         if(!paused()&&!world.gameOver){
-            // Combo retains priority; a simultaneous hug waits rather than
-            // replacing a score celebration. No queue of repeated banners.
-            if(hugs.sample(world)&&hugAge>=ComboTracker.DISPLAY_SECONDS)hugAge=0f;
-            if(!combo.visible())hugAge=Math.min(ComboTracker.DISPLAY_SECONDS,hugAge+elapsed);
+            // A hug is a standalone, non-scoring observation.
+            if(hugs.sample(world)&&hugAge>=HUG_DISPLAY_SECONDS)hugAge=0f;
+            hugAge=Math.min(HUG_DISPLAY_SECONDS,hugAge+elapsed);
         }
         if (world.score > best) best=world.score;
         gameSession.finalizeIfNeeded();
@@ -308,8 +305,7 @@ public final class LavaView extends View {
             else drawGameOver(canvas,h);
         }else {
             if(tutorialBannerVisible())drawTutorial(canvas,h);
-            if(combo.visible())drawCelebration(canvas,h,combo.label(),combo.bonusLabel()+" punti",combo.age(),combo.animationAge(),false);
-            else if(hugAge<ComboTracker.DISPLAY_SECONDS)drawCelebration(canvas,h,"BLOB HUG!","",hugAge,hugAge,true);
+            if(hugAge<HUG_DISPLAY_SECONDS)drawHugCelebration(canvas,h,hugAge);
         }
 
         canvas.restore();
@@ -768,15 +764,14 @@ public final class LavaView extends View {
     // The arriving droplets coalesce into solid, soft lettering. Cache the
     // vector contours, never draw a raster grid of circles during the hold.
     private final Paint celebrationPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint celebrationDetail=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path[] celebrationLetters=new Path[10];
     private final float[] celebrationCenters=new float[10];
     private final float[] celebrationWidths=new float[10];
     private String celebrationWord="";
     private int celebrationCount;
     private float celebrationWidth;
-    private void prepareCelebration(boolean hug){
-        String word=hug?"BLOB HUG!":"BLOB!";
+    private void prepareCelebration(){
+        String word="BLOB HUG!";
         if(word.equals(celebrationWord))return;
         celebrationWord=word;
         celebrationPaint.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
@@ -793,33 +788,23 @@ public final class LavaView extends View {
         }
         celebrationWidth=cursor;
     }
-    private void drawCelebration(Canvas c,float h,String title,String subtitle,float age,float animationAge,boolean hug){
-        prepareCelebration(hug);
+    private void drawHugCelebration(Canvas c,float h,float age){
+        prepareCelebration();
+        float animationAge=age;
         boolean motion=android.animation.ValueAnimator.areAnimatorsEnabled();
         float assembly=motion?Math.min(1f,animationAge/.16f):1f;
-        float fade=motion?Math.max(0f,Math.min(1f,(ComboTracker.DISPLAY_SECONDS-age)/.30f)):1f;
+        float fade=motion?Math.max(0f,Math.min(1f,(HUG_DISPLAY_SECONDS-age)/.30f)):1f;
         // Reserve the actual gap between HUD and vessel, not a fixed baseline.
         float headerBottom=65f+Math.max(0f,Math.min(14f,(h-780f)*.12f));
         float top=headerBottom+3f,bottom=screenY(world.vessel.top,h)-5f;
         if(tutorialBannerVisible()){top=Math.max(top,TutorialLayout.gameTop(h)+TutorialLayout.CARD_HEIGHT+7f);bottom=Math.max(bottom,top+49f);}
         float room=Math.max(1f,bottom-top);
-        boolean stacked=!hug&&room>=52f;
-        float size=Math.min(34f,room*(stacked?.62f:.90f));
+        float size=Math.min(34f,room*.90f);
         float unit=size/32f;
-        celebrationDetail.setTypeface(FONT_MEDIUM);
-        celebrationDetail.setTextAlign(Paint.Align.LEFT);
-        celebrationDetail.setTextSize(Math.min(16f,size*.53f));
-        String multiplier=hug?"":title.substring("BLOB!".length()).trim();
-        float wordWidth=celebrationWidth*unit;
-        // Fixed slots keep the word anchored even when the counter gains a digit.
-        float multiWidth=hug?0:celebrationDetail.measureText("×999")+8f;
-        float bonusWidth=stacked||hug?0:celebrationDetail.measureText("+9999 punti")+13f;
-        float total=wordWidth+multiWidth+bonusWidth;
-        // Fit even unusually large combo multipliers into the reserved band.
+        float total=celebrationWidth*unit;
         float fit=Math.min(1f,326f/Math.max(1f,total));
-        unit*=fit;size*=fit;wordWidth*=fit;multiWidth*=fit;bonusWidth*=fit;total*=fit;
-        celebrationDetail.setTextSize(celebrationDetail.getTextSize()*fit);
-        float baseline=stacked?top+room*.50f:top+room*.50f+size*.32f;
+        unit*=fit;size*=fit;total*=fit;
+        float baseline=top+room*.50f+size*.32f;
         float left=210f-total*.5f;
         int alpha=Math.round(255f*fade);
         c.save();c.clipRect(10,top,410,bottom);
@@ -832,7 +817,7 @@ public final class LavaView extends View {
         for(int i=0;i<celebrationCount;i++){
             if(celebrationWord.charAt(i)==' ')continue;
             float cx=celebrationCenters[i],cy=-11f;
-            float wobble=motion?(float)Math.sin(animationAge*8f+i*.9f)*(hug?1f:1f-assembly):0;
+            float wobble=motion?(float)Math.sin(animationAge*8f+i*.9f):0;
             float burst=1f-assembly;
             int color=theme.forTier(2+i%3);
             if(Palette.relativeLuminance(color)<.14f)color=theme.forTier(0);
@@ -846,18 +831,6 @@ public final class LavaView extends View {
             celebrationPaint.setColor(withAlpha(color,Math.round(alpha*core)));
             c.drawPath(celebrationLetters[i],celebrationPaint);
             c.restore();
-        }
-        celebrationDetail.setColor(withAlpha(theme.text,alpha));
-        if(!hug){
-            float detailSize=celebrationDetail.getTextSize();
-            celebrationDetail.setTextSize(detailSize*Math.min(1f,Math.max(1f,multiWidth-8f)/Math.max(1f,celebrationDetail.measureText(multiplier))));
-            c.drawText(multiplier,left+wordWidth+5f,baseline-1f,celebrationDetail);
-            celebrationDetail.setTextSize(detailSize);
-            if(stacked)c.drawText(subtitle,210f-celebrationDetail.measureText(subtitle)*.5f,bottom-4f,celebrationDetail);
-            else {
-                celebrationDetail.setTextSize(detailSize*Math.min(1f,Math.max(1f,bonusWidth-13f)/Math.max(1f,celebrationDetail.measureText(subtitle))));
-                c.drawText(subtitle,left+wordWidth+multiWidth+8f,baseline-1f,celebrationDetail);
-            }
         }
         // Irregular palette-coloured droplets fly in and merge at the
         // beginning, then a sparse side spray recedes. No dotted lettering.
@@ -970,7 +943,7 @@ public final class LavaView extends View {
                 if(spec.endless){if(world.eraseCount>0){eraseMode=!eraseMode;popPress=1;}}else if(!spec.trial)openExtras();
                 break;
             case UI_RESCUE:
-                if(world.canRecoverWithPop()){rescueSelecting=true;eraseMode=false;combo.reset();}
+                if(world.canRecoverWithPop()){rescueSelecting=true;eraseMode=false;}
                 break;
             case UI_RESCUE_CANCEL:rescueSelecting=false;break;
             case UI_RETRY:restart();break;
@@ -1016,7 +989,7 @@ public final class LavaView extends View {
                     if(rescueSelecting&&inVessel&&Math.abs(y-touchY)<20&&Math.abs(x-touchX)<20&&
                             gameSession.recoverAt(wx,wy,SystemClock.uptimeMillis())){
                         pops.add(new PopFx(world.lastPoppedX,world.lastPoppedY,world.lastPoppedRadius,world.lastPoppedTier));
-                        rescueSelecting=false;eraseMode=false;combo.reset();hugAge=ComboTracker.DISPLAY_SECONDS;
+                        rescueSelecting=false;eraseMode=false;hugAge=HUG_DISPLAY_SECONDS;
                         blockedFlash=0f;shakeAge=1f;shakeStep=0;simulationClock.reset();
                         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                         popPress=1;saveCheckpoint();
@@ -1044,7 +1017,7 @@ public final class LavaView extends View {
 
     private void restart() {
         gameSession.restart(SystemClock.uptimeMillis());
-        waves.clear();droplets.clear();pops.clear();combo.reset();hugs.reset();hugAge=ComboTracker.DISPLAY_SECONDS;rescueSelecting=false;
+        waves.clear();droplets.clear();pops.clear();hugs.reset();hugAge=HUG_DISPLAY_SECONDS;rescueSelecting=false;
         blockedFlash=0f;eraseMode=false;aiming=false;draggingFromTray=false;draggingVolume=false;
         activePointerId=MotionEvent.INVALID_POINTER_ID;
         shakeAge=1f;shakePress=popPress=0f;shakeStep=0;scorePulse=0f;lastAnimatedScore=0L;

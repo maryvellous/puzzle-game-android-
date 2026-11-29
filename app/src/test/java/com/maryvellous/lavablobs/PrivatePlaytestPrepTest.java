@@ -28,7 +28,6 @@ public class PrivatePlaytestPrepTest {
             assertEquals(1,w.earnedErases);
             assertEquals(1,w.eraseCount);
             w.blobs.clear();
-            w.resetCombo(); // independent base-score threshold case; streak bonus tested separately
             w.score=1990;
             w.blobs.add(new Blob(210,400,0,1f));
             w.blobs.add(new Blob(210,400,0,1f));

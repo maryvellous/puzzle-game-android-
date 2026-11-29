@@ -83,7 +83,7 @@ final class ProgressStore {
                 active.put("finished",false);active.put("source","paused_checkpoint");
                 active.put("recoveryPending",GameSave.recoverableSnapshot(saved.spec,src));
                 active.put("points",saved.points());active.put("drops",saved.drops());
-                active.put("comboBonusPoints",src.optLong("comboBonusPoints",0));active.put("maxCombo",src.optInt("maxCombo",0));
+                active.put("scoringVersion",src.optInt("scoringVersion",1));
                 active.put("merges",src.optInt("merges"));active.put("maxSize",src.optInt("maxTier")+1);
                 active.put("eraseEarned",src.optInt("eraseEarned"));active.put("eraseUsed",src.optInt("eraseUsed"));
                 active.put("durationSeconds",Math.round(src.optDouble("time",0)));

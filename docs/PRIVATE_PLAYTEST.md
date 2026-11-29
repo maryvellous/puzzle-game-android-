@@ -17,21 +17,21 @@ Baseline approvata il 29 novembre 2026: [PR #27](https://github.com/maryvellous/
 
 **Gate merge:** OK esplicito ricevuto il 29 novembre. Consegna ai tester e pubblicazione richiedono ancora autorizzazione separata. La build attuale è isolata (`com.maryvellous.lavablobs.uipreview`), non sovrascrive il gioco principale. Per aggiornare la preview verificare compatibilità della firma; non imporre disinstallazioni che cancellino i dati. La nuova geometria ha invalidato le partite storia salvate prima della revisione dei raccordi, non record/sblocchi.
 
-## Combo e recupero in Infinita — preparazione tester
+## Recupero in Infinita — preparazione tester
 Ramo `feature/combo-pop-recovery`, partito da main `546d9a9`. L'autrice vuole terminare le meccaniche prima di collaudarle insieme.
-- Combo: dalla seconda fusione entro 1 s di tempo simulato compare BLOB! ×2, poi ×3, ×4 ecc., composto da particelle tonde con spruzzo in palette. Assemblaggio .16 s, almeno 1.5 s pienamente leggibile, fade .30 s; ogni nuova combo rinnova l'effetto, riduzione animazioni rispettata. Bonus incrementale 5 × (streak − 1), aggiunto al punteggio reale prima del calcolo POP, non retroattivo. Primo merge senza bonus; punteggio base invariato. Stato combo, bonus cumulato e massimo salvati; report ruleset 2 / scoringVersion 3. Record precedenti conservati, confronti fra regole diverse da interpretare. Fixture storiche confrontano punteggio base (score meno bonus), stati geometrici e trace audio ancora identici; test separati verificano bonus e soglia POP. Timing/visibilità da collaudare.
+- Combo ritirate su richiesta dell'autrice: nessun banner BLOB!, moltiplicatore o bonus per fusioni consecutive. Ogni fusione assegna solo i punti base. Salvataggi precedenti mantengono punteggio e POP già acquisiti; stato streak ignorato. Nuovi report ruleset 3 / scoringVersion 4, storico conservato. Fixture confrontano il punteggio reale senza compensazioni.
 - Infinita: a game over con almeno un POP, mostra «Usa un POP e continua». Selezione annullabile sul recipiente congelato senza overlay; tocco valido su un blob consuma una carica, ripristina countdown e riprende la stessa partita conservando punteggio, fusioni, durata e altre cariche. Tocco vuoto non consuma. Se l'ingresso resta bloccato, il countdown ricomincia normalmente. Nessuna carica gratuita, nessun recupero in storia.
 - Il game over recuperabile non chiude il log e viene salvato; si può riprendere dopo chiusura app. Home/Riprova o sostituzione esplicita del salvataggio recuperabile registrano la fine; nessun duplicato nella stessa sessione. Export distingue `recoveryPending` nelle sessioni attive. Test unitari sulle regole, timing, consumo, annullamento logico, finalizzazione e round-trip; visuale, input e lifecycle da verificare sul telefono insieme alle altre novità.
 - Nessun merge o pubblicazione impliciti. Tutorial implementato successivamente; musica rinviata dopo l'alpha.
 
 ## BLOB HUG! — effetto emergente
 - Osservatore UI di sola lettura, campionamento massimo ogni .12 s simulati, solo blob di taglie diverse; filtro sui centri e verifica dei nodi effettivamente interni alle membrane. Sovrapposizione significativa per almeno .9 s; nuova segnalazione per la stessa coppia soltanto dopo separazione di almeno .48 s. Non è una classificazione geometrica perfetta dell'incastro: soglie iniziali da calibrare su scene reali.
-- Effetto BLOB HUG! e cuore di particelle, stesso renderer combo, circa 1.96 s totali; le combo hanno priorità, al massimo un hug in attesa/visualizzazione. Nessun bonus, nessun intervento su fisica o audio, nessuna nuova statistica esportata. Rispetto riduzione animazioni. Test su sovrapposizione breve/persistente, tangente, stessa taglia, riarmo e immutabilità del mondo.
+- Effetto BLOB HUG! e cuore di particelle, renderer dedicato all'hug, circa 1.96 s totali; al massimo un hug in visualizzazione. Nessun bonus, nessun intervento su fisica o audio, nessuna nuova statistica esportata. Rispetto riduzione animazioni. Test su sovrapposizione breve/persistente, tangente, stessa taglia, riarmo e immutabilità del mondo.
 - CI precedente #53 e completa #313 verdi (combo e recupero POP); nuova CI e prova Android dell'hug necessarie. Non dichiarare riconoscimento calibrato o fluidità confermata prima della prova.
 
 ## Prima della consegna ai tester
 1. Tutorial contestuale implementato. L'autrice ha deciso di rimandare la colonna sonora originale a dopo l'alpha: rimossi pulsante Musica, relativo hit target e slider in Pausa; restano volume effetti, Aiuto e Pausa. Collaudo finale ora senza musica.
-2. Un'unica prova integrata su Android: 500 punti e sblocco, extra, onboarding completo, salto/ripeti e persistenza, combo/bonus e leggibilità, hug (falsi positivi e frequenza), POP normale e recupero (annulla, chiusura e riapertura), export JSON ricevuto, salvataggi e fluidità/audio in late game.
+2. Un'unica prova integrata su Android: 500 punti e sblocco, extra, onboarding completo, salto/ripeti e persistenza, hug (falsi positivi e frequenza), POP normale e recupero (annulla, chiusura e riapertura), export JSON ricevuto, salvataggi e fluidità/audio in late game.
 3. Correggere solo difetti emersi; integrare PR #29 dopo OK. Nuova versione firmata da main, superiore alla 1.1.1 (19) richiesta separatamente; verificare firma, APK non debug e checksum. Stato della richiesta 1.1.1 da verificare nel workflow production.
 4. Consegna privata ai tre tester dopo autorizzazione, con istruzioni brevi e richiesta volontaria del JSON; raccogliere feedback per bilanciamento.
 
@@ -104,9 +104,9 @@ Nomi brevi, una parola, coerenti con le silhouette: Vaso, Coppa, Ampolla, Caraff
 Lo switch Home conserva la posizione del carosello: stessi diciotto recipienti, nomi e profili, stessi lucchetti della storia. Soltanto la storia sblocca livelli. Infinita non ha obiettivi/extra, conserva POP, record e recupero; ID stabili -100..-117 indipendenti dai record storia. Le vecchie tre geometrie Infinita (-1..-3) non sono più selezionabili per nuove partite; eventuale checkpoint storico rimane riprendibile esattamente nella geometria originale, record/log precedenti conservati ma non trasferiti ai nuovi recipienti, non comparabili. Slot unico e conferma sostituzione invariati. Export aggiunge storyLevel (1-based) per entrambe le nuove modalità, level mantiene ID storico. Test per sblocchi condivisi, corrispondenza profili, assenza collisioni ID, round-trip nuovo/legacy; prova Android dello switch e dello sblocco resta necessaria.
 
 ### Ritocco celebrazioni dopo UI #81
-Feedback visivo: il testo a griglia di puntini risultava simile a un display LED e il bonus toccava il bordo del recipiente. Sostituito con lettering vettoriale pieno e spesso, palette e bordo morbido dei blob, lieve deformazione indipendente delle lettere, gocce in arrivo e spray laterale; moltiplicatore e bonus in testo continuo leggibile. Layout adattato allo spazio reale fra HUD e recipiente, in linea quando lo spazio verticale è ridotto. Stesso renderer per BLOB HUG!, stessa durata e punteggio; nessuna modifica al solver o all'audio. Da verificare visivamente sul Redmi, in particolare recipiente alto e combo x3.
 
-Feedback UI #83: fusioni ravvicinate rendevano la scritta intermittente. Separati orologio ingresso e durata: l'ingresso parte solo quando non esiste una combo visibile; ogni successivo bonus aggiorna numeri e rinnova la tenuta, senza riavviare particelle o deformazione. Testo BLOB! fermo dopo ingresso, spazi numerici fissi anche al cambio di cifre; HUG invariato. Test ComboContinuityTest; ricollaudo visivo necessario.
+
+
 
 ### Sei recipienti sperimentali per i tester
 
@@ -114,7 +114,7 @@ Append-only: livelli 13–18 (profili 26–31), Serpente (corridoio a S), Trifog
 
 ### Onboarding visivo — revisione per alpha
 
-Coach mark condiviso Home/partita: oscuramento selettivo, bordo pulsante sulla carta effettiva, ingresso e Scuoti, mini-dimostrazioni procedurali di lancio, fusione e telefono agitato. La superficie di gioco rimane leggibile e interattiva; nessun blocco di input, progressione soltanto da azioni reali. Card 1–4 con avanzamento, Salta sempre visibile anche durante BLOB!/HUG (celebrazioni spostate sotto la card solo durante il tutorial), ripetizione da Aiuto. Rispetta animazioni disattivate dal sistema. Nessuna modifica a solver, audio, scoring o salvataggi. Su dispositivo verificare leggibilità, sovrapposizioni su schermi corti, palette, lancio, fusione, shake, skip e replay. CI e collaudo Android da verificare.
+Coach mark condiviso Home/partita: oscuramento selettivo, bordo pulsante sulla carta effettiva, ingresso e Scuoti, mini-dimostrazioni procedurali di lancio, fusione e telefono agitato. La superficie di gioco rimane leggibile e interattiva; nessun blocco di input, progressione soltanto da azioni reali. Card 1–4 con avanzamento, Salta sempre visibile anche durante HUG (celebrazioni spostate sotto la card solo durante il tutorial), ripetizione da Aiuto. Rispetta animazioni disattivate dal sistema. Nessuna modifica a solver, audio, scoring o salvataggi. Su dispositivo verificare leggibilità, sovrapposizioni su schermi corti, palette, lancio, fusione, shake, skip e replay. CI e collaudo Android da verificare.
 
 ### Home — invito alla scelta del livello
 

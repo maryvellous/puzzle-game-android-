@@ -127,9 +127,7 @@ final class GameSave {
     private static final class Capture {
         final int id,shape,drops,merges,maxTier,nextTier,nextBlobId,earned,used,eraseCount;
         final float height,time,activeSeconds,blockedTime,checkClock,aimX;
-        final long score,comboBonusPoints;
-        final int comboStreak,maxCombo;
-        final float lastComboTime;
+        final long score;
         final boolean gameOver,eraseMode;
         final int[] byTier;
         final byte[] rng;
@@ -138,7 +136,7 @@ final class GameSave {
         Capture(GameSpec spec,BlobWorld w,float aimX,boolean eraseMode,float seconds) throws Exception{
             w.ensureBlobIds();
             id=spec.id;shape=spec.shape;height=w.height;time=w.time;activeSeconds=Math.max(0f,seconds);
-            score=w.score;comboBonusPoints=w.comboBonusPoints;comboStreak=w.comboStreak;maxCombo=w.maxCombo;lastComboTime=w.lastComboTime;drops=w.dropCount;merges=w.mergeCount;maxTier=w.maxTierReached;nextTier=w.nextTier;
+            score=w.score;drops=w.dropCount;merges=w.mergeCount;maxTier=w.maxTierReached;nextTier=w.nextTier;
             nextBlobId=w.nextBlobId;blockedTime=w.blockedTime;checkClock=w.checkClock;
             earned=w.earnedErases;used=w.usedErases;eraseCount=w.eraseCount;gameOver=w.gameOver;
             this.aimX=aimX;this.eraseMode=eraseMode;byTier=w.mergesByTier.clone();
@@ -156,11 +154,11 @@ final class GameSave {
         }
         JSONObject json() throws Exception{
             JSONObject state=new JSONObject();
-            state.put("version",VERSION);state.put("scoringVersion",3);
+            state.put("version",VERSION);state.put("scoringVersion",4);
             state.put("popEveryPoints",BlobWorld.ERASE_EVERY_POINTS);
             state.put("id",id);state.put("shape",shape);if(shape>=14)state.put("roundedGeometry",1);
             state.put("height",height);state.put("time",time);state.put("activeSeconds",activeSeconds);
-            state.put("score",score);state.put("comboBonusPoints",comboBonusPoints);state.put("comboStreak",comboStreak);state.put("maxCombo",maxCombo);state.put("lastComboTime",lastComboTime);state.put("drops",drops);state.put("merges",merges);
+            state.put("score",score);state.put("drops",drops);state.put("merges",merges);
             state.put("maxTier",maxTier);state.put("nextTier",nextTier);state.put("nextBlobId",nextBlobId);
             state.put("blockedTime",blockedTime);state.put("checkClock",checkClock);
             state.put("eraseEarned",earned);state.put("eraseUsed",used);state.put("eraseCount",eraseCount);
@@ -212,10 +210,7 @@ final class GameSave {
         w.setHeight((float)state.getDouble("height"));
         w.time=(float)state.getDouble("time");
         w.score=state.getLong("score");
-        w.comboBonusPoints=Math.max(0L,state.optLong("comboBonusPoints",0));
-        w.comboStreak=Math.max(0,state.optInt("comboStreak",0));
-        w.maxCombo=Math.max(w.comboStreak,state.optInt("maxCombo",0));
-        w.lastComboTime=(float)state.optDouble("lastComboTime",-1);
+        // Keep previously earned points/POPs; old streak metadata is ignored.
         w.dropCount=state.getInt("drops");
         w.mergeCount=state.getInt("merges");
         w.maxTierReached=state.getInt("maxTier");
