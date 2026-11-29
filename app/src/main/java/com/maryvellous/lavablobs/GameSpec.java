@@ -2,7 +2,7 @@ package com.maryvellous.lavablobs;
 
 /**
  * Playable, deliberately provisional content: scoring targets will be calibrated
- * with local game-session measurements. Levels are sequential, endless is open.
+ * with local game-session measurements. Both playable modes share the story unlock progression.
  */
 final class GameSpec {
     final int id, shape, minScore, extraScore, goalTier, mergeGoal;
@@ -15,7 +15,7 @@ final class GameSpec {
         this.id=id; this.name=name; this.shape=shape;
         this.minScore=minScore; this.extraScore=extraScore;
         this.goalTier=goalTier; this.mergeGoal=mergeGoal;
-        this.endless=endless; this.trial=id<=-10;
+        this.endless=endless; this.trial=!endless&&id<=-10;
     }
 
     static final GameSpec[] LEVELS = {
@@ -33,11 +33,35 @@ final class GameSpec {
         new GameSpec(11,"Lobi",25,500,2900,10,52,false)
     };
 
+    // Historical vessels retained for existing checkpoints and exact regression fixtures.
+    // Never offered as a new game in the carousel.
     static final GameSpec[] ENDLESS = {
         new GameSpec(-1,"Vaso",0,0,0,0,0,true),
         new GameSpec(-2,"Anfora",1,0,0,0,0,true),
         new GameSpec(-3,"Onde",5,0,0,0,0,true)
     };
+
+    // Separate stable IDs preserve independent records without colliding with
+    // legacy endless (-1..-3), trials (-10..-12), or story (0..11).
+    private static final int ENDLESS_ID_BASE=-100;
+    static final GameSpec[] ENDLESS_LEVELS=buildEndlessLevels();
+    private static GameSpec[] buildEndlessLevels(){
+        GameSpec[] specs=new GameSpec[LEVELS.length];
+        for(int i=0;i<specs.length;i++){
+            GameSpec story=LEVELS[i];
+            specs[i]=new GameSpec(ENDLESS_ID_BASE-i,story.name,story.shape,0,0,0,0,true);
+        }
+        return specs;
+    }
+    int storyIndex(){
+        if(!endless&&!trial&&id>=0&&id<LEVELS.length)return id;
+        int index=ENDLESS_ID_BASE-id;
+        return endless&&index>=0&&index<LEVELS.length?index:-1;
+    }
+    boolean selectable(int highestUnlocked){
+        int index=storyIndex();
+        return index>=0&&index<=highestUnlocked;
+    }
 
     // Side-by-side playtest: equal width and identical physics, different heights.
     // Neither trial scores nor completion can unlock story levels.
@@ -47,7 +71,7 @@ final class GameSpec {
         new GameSpec(-12,"Prova C · 400",13,0,0,0,0,false)
     };
 
-    int totalExtras() { return trial?0:(mergeGoal>0?3:2); }
+    int totalExtras() { return trial||endless?0:(mergeGoal>0?3:2); }
     boolean passed(long score) {return trial||endless||score>=minScore;}
     int extrasMask(long score,int maxTier,int merges) {
         if(endless||trial)return 0;
