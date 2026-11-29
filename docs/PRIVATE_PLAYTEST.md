@@ -93,3 +93,6 @@ Main separata: richiesta privata firmata 1.1.1 (19) in [release-requests/private
 - CI hug #57 e completa #317 verdi; nuova CI onboarding da verificare. Main non modificata.
 
 Decisione alpha: colonna sonora originale da sviluppare in seguito (pianoforte morbido, basso ed eventualmente altri strumenti, massimo 3–4, niente percussioni); non esporre controlli musicali finché non esiste una colonna sonora. Preferenze esistenti non cancellate. Verificare i tre pulsanti in alto e il volume effetti nella schermata Pausa. CI onboarding #64/#324 verde prima di questo intervento; nuova CI da verificare.
+
+### Icona ufficiale alpha
+Approvata dall'autrice: 05A — Presa morbida, lava/magenta (Tema 3). Fondo #322E32, blob #FB6204 e #A20096; nessun volto, testo, riflesso o gradiente. Contorni originali conservati, scala 94% come default del laboratorio. Sorgente [SVG](design/lava-blob-icon-05a.svg); adaptive icon Android con foreground vettoriale e background separati, dichiarata in manifest anche come roundIcon; minSdk 26. Controllare ritaglio e riconoscibilità nel launcher reale al collaudo; non richiede modifica dei dati partita. Inclusa in PR #29, main invariata.
