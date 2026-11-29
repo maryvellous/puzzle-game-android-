@@ -62,3 +62,5 @@ Ramo `feature/combo-pop-recovery`, partito da main `546d9a9`. L'autrice vuole te
 - Nessun merge o pubblicazione impliciti. Tutorial e musica non implementati in questo intervento.
 
 Anteprima PR #29: BLOB HUG! è un effetto particellare senza bonus per sovrapposizioni persistenti delle membrane; riconoscimento sperimentale, da calibrare durante il collaudo congiunto. Non altera fisica/audio.
+
+Onboarding PR #29: quattro passaggi contestuali non bloccanti — seleziona livello storia, lancia (tap/drag), fondi e scuoti. Avanzamento a eventi reali, skip/ripeti da Aiuto, stato persistente. Da collaudare insieme alle nuove meccaniche.
