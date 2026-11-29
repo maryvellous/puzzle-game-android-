@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class PrivatePlaytestPrepTest {
     @Test public void everyStoryLevelHasSameMainTarget(){
-        assertEquals(12,GameSpec.LEVELS.length);
+        assertEquals(18,GameSpec.LEVELS.length);
         for(GameSpec level:GameSpec.LEVELS){
             assertEquals(500,level.minScore);
             assertFalse(level.passed(499));

@@ -23,6 +23,7 @@ final class BlobWorld {
         final float simulationTime;
         Merge(float x, float y, float radius, int tier, int points,
                 int parentAId, int parentBId, int resultId, float simulationTime) {
+
             this.x=x; this.y=y; this.radius=radius;
             this.tier=tier; this.points=points;
             this.parentAId=parentAId; this.parentBId=parentBId;
@@ -228,8 +229,24 @@ final class BlobWorld {
     float graceSeconds() {return spec!=null&&spec.endless?10f:7f;}
     float remainingSeconds(){return Math.max(0f,graceSeconds()-blockedTime);}
 
+    boolean canRecoverWithPop(){
+        return gameOver&&spec!=null&&spec.endless&&eraseCount>0&&!blobs.isEmpty();
+    }
+
+    boolean rescuePopAt(float x,float y){
+        if(!canRecoverWithPop()||!removeBlobAt(x,y))return false;
+        // Only a successful, paid POP reopens the same run. The normal
+        // grace countdown starts afresh even if the inlet is still blocked.
+        gameOver=false;
+        return true;
+    }
+
     boolean eraseAt(float x,float y) {
         if(spec==null||!spec.endless||eraseCount<1||gameOver)return false;
+        return removeBlobAt(x,y);
+    }
+
+    private boolean removeBlobAt(float x,float y){
         for(int i=blobs.size()-1;i>=0;i--) {
             Blob b=blobs.get(i);
             if(!pointInside(b,x,y))continue;
@@ -346,6 +363,7 @@ final class BlobWorld {
         float limit=(a.radiusTarget+b.radiusTarget)*scale+5f;
         return dx*dx+dy*dy < limit*limit;
     }
+
 
     private void fuse(int i,int j,Blob a,Blob b) {
         float cx=(a.x+b.x)*.5f,cy=(a.y+b.y)*.5f;

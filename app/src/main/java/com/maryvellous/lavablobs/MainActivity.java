@@ -63,13 +63,26 @@ public final class MainActivity extends Activity implements SensorEventListener 
     }
 
     private void play(GameSpec spec) {
+        if(!spec.selectable(progress.highestUnlocked()))return;
         // Exactly one active game: never overwrite without an explicit choice.
-        if(session.exists()) {
+        GameSave.Snapshot saved=session.peek();
+        if(saved!=null) {
             new AlertDialog.Builder(this)
                     .setTitle("Sostituire la partita?")
                     .setMessage("La partita in pausa verrà sostituita da quella nuova.")
                     .setNegativeButton("Annulla",null)
-                    .setPositiveButton("Nuova partita",(dialog,which)->startNew(spec))
+                    .setPositiveButton("Nuova partita",(dialog,which)->{
+                        // A pending game-over reached after app recreation is
+                        // explicitly declined by replacing the saved run.
+                        if(GameSave.recoverableSnapshot(saved.spec,saved.data)){
+                            try{
+                                BlobWorld stopped=new BlobWorld(new java.util.Random(),saved.spec);
+                                GameSave.restore(stopped,saved.data);
+                                progress.save(saved.spec,stopped,true,(float)saved.data.optDouble("activeSeconds",stopped.time));
+                            }catch(Exception failure){android.util.Log.w("LavaSave","Cannot record replaced recovery",failure);}
+                        }
+                        startNew(spec);
+                    })
                     .show();
         } else startNew(spec);
     }

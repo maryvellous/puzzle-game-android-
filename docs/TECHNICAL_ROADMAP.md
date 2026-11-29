@@ -47,3 +47,10 @@ LavaPerf e LavaV2Audio: frame gap, tick, canvas CPU submission, p99 dispatch/ren
 
 ## Preparazione tester — 29 novembre
 - PR #28 approvata per main: 500 punti per livello storia (extra invariati), POP ogni 1000 punti in infinita (salvataggi esistenti ricalcolano cariche al ripristino preservando quelle utilizzate). Export JSON locale tramite share sheet, provider privato con grant temporaneo di sola lettura. Nessun invio automatico; profiler disabilitato per default e mantenuto per CI. CI preview #40 e completa #297 superate. Verifica Android del file condiviso ancora richiesta prima della consegna.
+
+## Recupero in Infinita — preparazione tester
+Ramo `feature/combo-pop-recovery`, partito da main `546d9a9`. L'autrice vuole terminare le meccaniche prima di collaudarle insieme.
+- Combo ritirate su richiesta dell'autrice: nessun banner BLOB!, moltiplicatore o bonus per fusioni consecutive. Ogni fusione assegna solo i punti base. Salvataggi precedenti mantengono punteggio e POP già acquisiti; stato streak ignorato. Nuovi report ruleset 3 / scoringVersion 4, storico conservato. Fixture confrontano il punteggio reale senza compensazioni.
+- Infinita: a game over con almeno un POP, mostra «Usa un POP e continua». Selezione annullabile sul recipiente congelato senza overlay; tocco valido su un blob consuma una carica, ripristina countdown e riprende la stessa partita conservando punteggio, fusioni, durata e altre cariche. Tocco vuoto non consuma. Se l'ingresso resta bloccato, il countdown ricomincia normalmente. Nessuna carica gratuita, nessun recupero in storia.
+- Il game over recuperabile non chiude il log e viene salvato; si può riprendere dopo chiusura app. Home/Riprova o sostituzione esplicita del salvataggio recuperabile registrano la fine; nessun duplicato nella stessa sessione. Export distingue `recoveryPending` nelle sessioni attive. Test unitari sulle regole, timing, consumo, annullamento logico, finalizzazione e round-trip; visuale, input e lifecycle da verificare sul telefono insieme alle altre novità.
+- Nessun merge o pubblicazione impliciti. Tutorial e musica non implementati in questo intervento.

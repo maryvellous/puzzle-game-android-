@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="Lava Blob 05A lava magenta">
+  <rect width="108" height="108" fill="#322E32"/>
+  <g transform="translate(3.24 3.24) scale(.94)">
+    <path fill="#FB6204" d="M25,47 C25,33 36,25 49,26 C60,26 68,31 70,39 C72,46 66,52 59,50 C54,48 49,46 44,49 C39,52 39,59 33,60 C28,60 25,55 25,47 Z"/>
+    <path fill="#A20096" d="M83,61 C85,75 74,83 61,84 C49,86 40,79 39,71 C38,64 43,57 50,57 C56,57 60,61 66,57 C71,53 70,47 76,46 C81,46 83,53 83,61 Z"/>
+  </g>
+</svg>

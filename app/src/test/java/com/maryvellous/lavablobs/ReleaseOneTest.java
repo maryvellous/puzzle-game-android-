@@ -36,7 +36,7 @@ public class ReleaseOneTest {
     }
 
     @Test public void levelsAndEndlessAreSeparated() {
-        assertEquals(12,GameSpec.LEVELS.length);
+        assertEquals(18,GameSpec.LEVELS.length);
         assertEquals(3,GameSpec.ENDLESS.length);
         for(GameSpec s:GameSpec.LEVELS) {
             assertFalse(s.endless);

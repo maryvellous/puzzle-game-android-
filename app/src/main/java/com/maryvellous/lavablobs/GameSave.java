@@ -53,14 +53,23 @@ final class GameSave {
             JSONObject data=new JSONObject(new String(slot.readFully(),StandardCharsets.UTF_8));
             if(data.optInt("version")!=VERSION)return null;
             GameSpec spec=findSpec(data.getInt("id"));
-            if(spec==null||data.optBoolean("gameOver"))return null;
+            if(spec==null)return null;
+            // A stopped endless run with a POP is a recoverable checkpoint.
+            if(data.optBoolean("gameOver")&&!recoverableSnapshot(spec,data))return null;
             if(spec.shape>=14&&(data.optInt("shape",-1)!=spec.shape||data.optInt("roundedGeometry",0)!=1))return null;
             return new Snapshot(spec,data);
         }catch(Exception ignored){return null;}
     }
 
+    static boolean recoverableSnapshot(GameSpec spec,JSONObject data){
+        if(spec==null||!spec.endless||!data.optBoolean("gameOver")||data.optInt("eraseCount",0)<1)return false;
+        JSONArray bodies=data.optJSONArray("blobs");
+        return bodies!=null&&bodies.length()>0;
+    }
+
     static GameSpec findSpec(int id){
         for(GameSpec spec:GameSpec.LEVELS)if(spec.id==id)return spec;
+        for(GameSpec spec:GameSpec.ENDLESS_LEVELS)if(spec.id==id)return spec;
         for(GameSpec spec:GameSpec.ENDLESS)if(spec.id==id)return spec;
         for(GameSpec spec:GameSpec.TRIALS)if(spec.id==id)return spec;
         return null;
@@ -92,7 +101,7 @@ final class GameSave {
     }
 
     boolean save(GameSpec spec,BlobWorld world,float aimX,boolean eraseMode,float activeSeconds){
-        if(world.gameOver){clear();return true;}
+        if(world.gameOver&&!world.canRecoverWithPop()){clear();return true;}
         final Capture snapshot;
         try {snapshot=new Capture(spec,world,aimX,eraseMode,activeSeconds);}
         catch(Exception e){android.util.Log.w("LavaSave","Snapshot failed",e);return false;}
@@ -145,7 +154,7 @@ final class GameSave {
         }
         JSONObject json() throws Exception{
             JSONObject state=new JSONObject();
-            state.put("version",VERSION);state.put("scoringVersion",2);
+            state.put("version",VERSION);state.put("scoringVersion",4);
             state.put("popEveryPoints",BlobWorld.ERASE_EVERY_POINTS);
             state.put("id",id);state.put("shape",shape);if(shape>=14)state.put("roundedGeometry",1);
             state.put("height",height);state.put("time",time);state.put("activeSeconds",activeSeconds);
@@ -201,6 +210,7 @@ final class GameSave {
         w.setHeight((float)state.getDouble("height"));
         w.time=(float)state.getDouble("time");
         w.score=state.getLong("score");
+        // Keep previously earned points/POPs; old streak metadata is ignored.
         w.dropCount=state.getInt("drops");
         w.mergeCount=state.getInt("merges");
         w.maxTierReached=state.getInt("maxTier");

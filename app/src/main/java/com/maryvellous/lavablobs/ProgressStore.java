@@ -79,8 +79,11 @@ final class ProgressStore {
                 active=new JSONObject();
                 active.put("mode",saved.spec.trial?"vessel_trial":saved.spec.endless?"endless":"level");
                 active.put("level",saved.spec.id);active.put("vessel",saved.spec.shape);
+                if(saved.spec.storyIndex()>=0)active.put("storyLevel",saved.spec.storyIndex()+1);
                 active.put("finished",false);active.put("source","paused_checkpoint");
+                active.put("recoveryPending",GameSave.recoverableSnapshot(saved.spec,src));
                 active.put("points",saved.points());active.put("drops",saved.drops());
+                active.put("scoringVersion",src.optInt("scoringVersion",1));
                 active.put("merges",src.optInt("merges"));active.put("maxSize",src.optInt("maxTier")+1);
                 active.put("eraseEarned",src.optInt("eraseEarned"));active.put("eraseUsed",src.optInt("eraseUsed"));
                 active.put("durationSeconds",Math.round(src.optDouble("time",0)));
@@ -95,6 +98,7 @@ final class ProgressStore {
         try{
             JSONObject active=PlaytestReport.session(spec,world,false,activeSeconds,currentVersion(),System.currentTimeMillis());
             active.put("source","active_game");
+            active.put("recoveryPending",world.canRecoverWithPop());
             shareReport(active);
         }catch(Exception e){exportError(e);}
     }

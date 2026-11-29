@@ -46,10 +46,11 @@ public final class LavaView extends View {
     private AlertDialog modal;
     private boolean lifecyclePaused;
     private final SharedPreferences uiPreferences;
-    private int musicVolume;
+    private final Onboarding onboarding;
+    private final TutorialCoach tutorialCoach=new TutorialCoach();
     private int uiAction;
     private float touchX,touchY;
-    private static final int UI_NONE=0,UI_SOUND=1,UI_MUSIC=2,UI_HELP=3,UI_PAUSE=4,UI_SHAKE=5,UI_EXTRA=6,UI_RETRY=7,UI_HOME=8,UI_NEXT=9;
+    private static final int UI_NONE=0,UI_SOUND=1,UI_HELP=3,UI_PAUSE=4,UI_SHAKE=5,UI_EXTRA=6,UI_RETRY=7,UI_HOME=8,UI_NEXT=9,UI_RESCUE=10,UI_RESCUE_CANCEL=11,UI_SKIP_TUTORIAL=12;
     private float panelTop(float h){return GameConsoleLayout.panelTop(h);}
     private float panelY(float h,float y){return GameConsoleLayout.panelY(h,y);}
     private Vessel layoutVessel;
@@ -109,7 +110,10 @@ public final class LavaView extends View {
     private float dragX,dragY;
     private float blockedFlash;
     private long best;
-    private boolean eraseMode;
+    private boolean eraseMode,rescueSelecting;
+    private static final float HUG_DISPLAY_SECONDS=.16f+1.5f+.30f;
+    private final BlobHugTracker hugs=new BlobHugTracker();
+    private float hugAge=HUG_DISPLAY_SECONDS;
 
     private static final class Wave {
         float x, y, r, age;
@@ -142,7 +146,8 @@ public final class LavaView extends View {
         super(context);
         this.spec=spec;this.onHome=onHome;this.onNext=onNext;this.progress=progress;
         uiPreferences=context.getSharedPreferences("lava_blobs",Context.MODE_PRIVATE);
-        musicVolume=uiPreferences.getInt("music_volume",70);
+        onboarding=new Onboarding(uiPreferences.getInt(Onboarding.KEY,Onboarding.SELECT),step->uiPreferences.edit().putInt(Onboarding.KEY,step).apply());
+        if(!spec.endless&&!spec.trial)onboarding.selectedStory();
         // Approved refined + aggregated audio in every gameplay build.
         audio=new V2GameSound(context);
         theme=new ThemeStore(context).current();
@@ -175,12 +180,12 @@ public final class LavaView extends View {
     }
 
     /** Preserve game without counting a pause as a completed playtest. */
-    void leave() { lifecyclePaused=true;dismissSheet();saveCheckpoint();audio.release(); }
+    void leave() { lifecyclePaused=true;dismissSheet();if(world.gameOver)gameSession.finishNow();else saveCheckpoint();audio.release(); }
     void releaseAudio(){lifecyclePaused=true;dismissSheet();audio.release();}
     void pauseAudio(){lifecyclePaused=true;audio.pause();simulationClock.reset();}
     void resumeAudio(){lifecyclePaused=false;if(modal==null)audio.resume();simulationClock.reset();invalidate();}
     private void dismissSheet(){if(modal!=null)modal.dismiss();}
-    boolean closeOpenSheet(){if(modal==null)return false;modal.dismiss();return true;}
+    boolean closeOpenSheet(){if(rescueSelecting){rescueSelecting=false;invalidate();return true;}if(modal==null)return false;modal.dismiss();return true;}
 
     void saveCheckpoint() {
         if(world.gameOver){gameSession.checkpoint(aimX,eraseMode);return;}
@@ -200,6 +205,7 @@ public final class LavaView extends View {
         if(paused()||world.gameOver)return;
         gameSession.action(SystemClock.uptimeMillis());
         world.shake(sensorX, sensorY, sensorZ);
+        onboardingShake();
         invalidate();
     }
 
@@ -238,6 +244,7 @@ public final class LavaView extends View {
             scorePulse=.33f;
         }
         for (BlobWorld.Merge merge : world.consumeMerges()) {
+            if(tutorialActive())onboarding.merged();
             // Audio observes the same authoritative fusion directly from BlobWorld.
             waves.add(new Wave(merge.x, merge.y, merge.radius, merge.tier));
             for (int i = 0; i < 16; i++) {
@@ -249,6 +256,11 @@ public final class LavaView extends View {
                         1.8f + random.nextFloat() * 3.6f, merge.tier));
             }
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        }
+        if(!paused()&&!world.gameOver){
+            // A hug is a standalone, non-scoring observation.
+            if(hugs.sample(world)&&hugAge>=HUG_DISPLAY_SECONDS)hugAge=0f;
+            hugAge=Math.min(HUG_DISPLAY_SECONDS,hugAge+elapsed);
         }
         if (world.score > best) best=world.score;
         gameSession.finalizeIfNeeded();
@@ -288,7 +300,13 @@ public final class LavaView extends View {
         String diagnostic=audio.diagnosticStatus();
         if(diagnostic!=null)
             label(canvas,diagnostic,210f,100f,10f,theme.text,false);
-        if(world.gameOver)drawGameOver(canvas,h);
+        if(world.gameOver){
+            if(rescueSelecting&&world.canRecoverWithPop())drawRescueSelection(canvas,h);
+            else drawGameOver(canvas,h);
+        }else {
+            if(tutorialBannerVisible())drawTutorial(canvas,h);
+            if(hugAge<HUG_DISPLAY_SECONDS)drawHugCelebration(canvas,h,hugAge);
+        }
 
         canvas.restore();
         long canvasNs=perfLogging?System.nanoTime()-canvasStart:0L;
@@ -539,10 +557,9 @@ public final class LavaView extends View {
         c.save();c.translate(0,headerOffset);
         String place=spec.endless?"INFINITA":spec.trial?"PROVA":"LIVELLO "+(spec.id+1);
         label(c,place,75,36,14,theme.text,true);
-        bigNumber(c,spec.name.replace("Infinita · ",""),75,58,14,theme.text,132);
+        bigNumber(c,spec.name,75,58,14,theme.text,132);
         iconButton(c,176,40,theme.forTier(2),audio.effectsEnabled()?"♪":"×");
-        iconButton(c,239,40,theme.forTier(5),"♫");
-        iconButton(c,302,40,theme.forTier(4),"?");
+        iconButton(c,270,40,theme.forTier(4),"?");
         iconButton(c,365,40,theme.forTier(6),"Ⅱ");
         c.restore();
         float y=entryY(h),p=panelTop(h);
@@ -604,27 +621,55 @@ public final class LavaView extends View {
         modal.setOnDismissListener(dialog->{modal=null;simulationClock.reset();if(!lifecyclePaused)audio.resume();invalidate();});
         modal.show();invalidate();
     }
-    private void openHelp(){
-        LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,spec.endless);showSheet("Come si gioca",body);
+    private boolean tutorialActive(){return !spec.endless&&!spec.trial&&onboarding.active()&&onboarding.step()!=Onboarding.SELECT;}
+    private void onboardingShake(){
+        if(tutorialActive()&&onboarding.shook(!world.blobs.isEmpty()))
+            android.widget.Toast.makeText(getContext(),"Tutorial completato! Buon divertimento.",android.widget.Toast.LENGTH_SHORT).show();
     }
-    private void volume(LinearLayout body,String title,int initial,boolean music){
+    private boolean tutorialBannerVisible(){return tutorialActive()&&!world.gameOver&&!eraseMode;}
+    private void drawTutorial(Canvas c,float h){
+        int step=onboarding.step();
+        float phase=tutorialCoach.phase(step);
+        float top=Math.max(68,screenY(world.vessel.top,h)-7);
+        float bottom=entryY(h)+25;
+        boolean shake=step==Onboarding.SHAKE;
+        float buttonTop=panelY(h,103),buttonBottom=panelY(h,150);
+        tutorialCoach.dim(c,h,15,top,405,bottom,24,shake,19,buttonTop-3,207,buttonBottom+3);
+        if(step==Onboarding.LAUNCH){
+            tutorialCoach.ring(c,24,entryY(h)-24,396,entryY(h)+24,22,phase,theme.forTier(3));
+            if(!aiming)tutorialCoach.arrow(c,210,entryY(h)-30,25,true,phase,Palette.NEUTRAL_SURFACE);
+        }else if(shake){
+            tutorialCoach.ring(c,22,buttonTop,204,buttonBottom,17,phase,theme.forTier(3));
+            tutorialCoach.arrow(c,113,buttonTop-27,17,false,phase,theme.onSurface);
+        }
+        String title=step==Onboarding.LAUNCH?"Lancia un blob":step==Onboarding.MERGE?"Fondi due blob":"Scuoti!";
+        String hint=step==Onboarding.LAUNCH?"Tocca il vetro o trascina.":step==Onboarding.MERGE?"Unisci due blob della stessa taglia.":"Agita il telefono o premi Scuoti.";
+        tutorialCoach.card(c,TutorialLayout.gameTop(h),step,title,hint,theme,phase);
+    }
+    private void openHelp(){
+        LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,spec.endless);
+        if(!spec.endless&&!spec.trial){
+            ConsoleUi.action(body,"Ripeti tutorial in partita",theme.forTier(4),()->{onboarding.repeatGame();tutorialCoach.reset();dismissSheet();});
+            if(tutorialActive())ConsoleUi.action(body,"Salta tutorial",theme.forTier(3),()->{onboarding.skip();dismissSheet();});
+        }
+        showSheet("Come si gioca",body);
+    }
+    private void volume(LinearLayout body,String title,int initial){
         TextView value=ConsoleUi.text(getContext(),title+" · "+initial+"%",16);body.addView(value);
         SeekBar seek=new SeekBar(getContext());seek.setMax(100);seek.setProgress(initial);body.addView(seek);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onProgressChanged(SeekBar bar,int n,boolean user){
                 value.setText(title+" · "+n+"%");
-                if(music){musicVolume=n;uiPreferences.edit().putInt("music_volume",n).apply();}
-                else audio.setVolumePercent(n);
+                audio.setVolumePercent(n);
                 invalidate();
             }
             @Override public void onStartTrackingTouch(SeekBar bar){}
             @Override public void onStopTrackingTouch(SeekBar bar){}
         });
-        if(music)body.addView(ConsoleUi.text(getContext(),"Volume predisposto per la colonna sonora, non ancora inclusa.",13));
     }
-    private void openVolume(boolean music){
-        LinearLayout body=ConsoleUi.column(getContext());volume(body,music?"Musica":"Effetti sonori",music?musicVolume:audio.volumePercent(),music);
-        showSheet(music?"Musica":"Suoni",body);
+    private void openVolume(){
+        LinearLayout body=ConsoleUi.column(getContext());volume(body,"Effetti sonori",audio.volumePercent());
+        showSheet("Suoni",body);
     }
     private void copyFrameProfile(){
         android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getContext().getSystemService(Context.CLIPBOARD_SERVICE);
@@ -635,7 +680,7 @@ public final class LavaView extends View {
     }
     private void openPause(){
         LinearLayout body=ConsoleUi.column(getContext());
-        volume(body,"Effetti sonori",audio.volumePercent(),false);volume(body,"Musica",musicVolume,true);
+        volume(body,"Effetti sonori",audio.volumePercent());
         ConsoleUi.action(body,"Riprendi",theme.forTier(4),()->dismissSheet());
         ConsoleUi.action(body,"Ricomincia",theme.forTier(3),()->{
             if(modal==null)return;
@@ -716,6 +761,113 @@ public final class LavaView extends View {
         c.drawCircle(x,y,r,line);
     }
 
+    // The arriving droplets coalesce into solid, soft lettering. Cache the
+    // vector contours, never draw a raster grid of circles during the hold.
+    private final Paint celebrationPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path[] celebrationLetters=new Path[10];
+    private final float[] celebrationCenters=new float[10];
+    private final float[] celebrationWidths=new float[10];
+    private String celebrationWord="";
+    private int celebrationCount;
+    private float celebrationWidth;
+    private void prepareCelebration(){
+        String word="BLOB HUG!";
+        if(word.equals(celebrationWord))return;
+        celebrationWord=word;
+        celebrationPaint.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
+        celebrationPaint.setTextSize(32f);celebrationPaint.setTextAlign(Paint.Align.LEFT);
+        celebrationCount=word.length();float cursor=0;
+        for(int i=0;i<celebrationCount;i++){
+            String ch=word.substring(i,i+1);
+            float width=celebrationPaint.measureText(ch);
+            Path path=celebrationLetters[i];if(path==null)celebrationLetters[i]=path=new Path();
+            path.reset();celebrationPaint.getTextPath(ch,0,ch.length(),cursor+1,0,path);
+            celebrationCenters[i]=cursor+width*.5f+1;
+            celebrationWidths[i]=width;
+            cursor+=width+1.6f;
+        }
+        celebrationWidth=cursor;
+    }
+    private void drawHugCelebration(Canvas c,float h,float age){
+        prepareCelebration();
+        float animationAge=age;
+        boolean motion=android.animation.ValueAnimator.areAnimatorsEnabled();
+        float assembly=motion?Math.min(1f,animationAge/.16f):1f;
+        float fade=motion?Math.max(0f,Math.min(1f,(HUG_DISPLAY_SECONDS-age)/.30f)):1f;
+        // Reserve the actual gap between HUD and vessel, not a fixed baseline.
+        float headerBottom=65f+Math.max(0f,Math.min(14f,(h-780f)*.12f));
+        float top=headerBottom+3f,bottom=screenY(world.vessel.top,h)-5f;
+        if(tutorialBannerVisible()){top=Math.max(top,TutorialLayout.gameTop(h)+TutorialLayout.CARD_HEIGHT+7f);bottom=Math.max(bottom,top+49f);}
+        float room=Math.max(1f,bottom-top);
+        float size=Math.min(34f,room*.90f);
+        float unit=size/32f;
+        float total=celebrationWidth*unit;
+        float fit=Math.min(1f,326f/Math.max(1f,total));
+        unit*=fit;size*=fit;total*=fit;
+        float baseline=top+room*.50f+size*.32f;
+        float left=210f-total*.5f;
+        int alpha=Math.round(255f*fade);
+        c.save();c.clipRect(10,top,410,bottom);
+        // Flat, warm blob colours from the current theme. The solid pale
+        // keyline mirrors the rim of actual blobs and improves small-size contrast.
+        celebrationPaint.setShader(null);
+        celebrationPaint.setStrokeJoin(Paint.Join.ROUND);
+        celebrationPaint.setStrokeCap(Paint.Cap.ROUND);
+        float core=motion?Math.min(1f,assembly*1.5f):1f;
+        for(int i=0;i<celebrationCount;i++){
+            if(celebrationWord.charAt(i)==' ')continue;
+            float cx=celebrationCenters[i],cy=-11f;
+            float wobble=motion?(float)Math.sin(animationAge*8f+i*.9f):0;
+            float burst=1f-assembly;
+            int color=theme.forTier(2+i%3);
+            if(Palette.relativeLuminance(color)<.14f)color=theme.forTier(0);
+            c.save();c.translate(left,baseline);c.scale(unit,unit);
+            c.translate((i%2==0?-1:1)*burst*9f,wobble*.8f-burst*4f);
+            c.scale(1f+.045f*wobble,1f-.065f*wobble,cx,cy);
+            celebrationPaint.setStyle(Paint.Style.STROKE);celebrationPaint.setStrokeWidth(2.7f);
+            celebrationPaint.setColor(withAlpha(Palette.mix(color,Palette.VESSEL_OUTLINE,.55f),Math.round(alpha*core)));
+            c.drawPath(celebrationLetters[i],celebrationPaint);
+            celebrationPaint.setStyle(Paint.Style.FILL_AND_STROKE);celebrationPaint.setStrokeWidth(1.25f);
+            celebrationPaint.setColor(withAlpha(color,Math.round(alpha*core)));
+            c.drawPath(celebrationLetters[i],celebrationPaint);
+            c.restore();
+        }
+        // Irregular palette-coloured droplets fly in and merge at the
+        // beginning, then a sparse side spray recedes. No dotted lettering.
+        celebrationPaint.setStyle(Paint.Style.FILL);
+        if(motion){
+            for(int i=0;i<12;i++){
+                float sign=i<6?-1f:1f;
+                float t=Math.min(1f,animationAge/.75f);
+                float x=210f+sign*(total*.5f+6f+(i%6)*4f+t*8f);
+                float y=top+room*(.18f+((i*13)%7)*.105f);
+                float r=(1.4f+(i%3)*.8f)*(1f-.40f*t);
+                celebrationPaint.setColor(withAlpha(theme.forTier(1+i%6),Math.round(alpha*(1f-t))));
+                c.drawOval(x-r,y-r*.85f,x+r,y+r*.85f,celebrationPaint);
+            }
+            if(assembly<1f){
+                for(int i=0;i<celebrationCount;i++){
+                    if(celebrationWord.charAt(i)==' ')continue;
+                    float x=left+celebrationCenters[i]*unit;
+                    float r=2.1f*(1f-.4f*assembly);
+                    celebrationPaint.setColor(withAlpha(theme.forTier(2+i%3),Math.round(alpha*(1f-assembly))));
+                    c.drawCircle(x+(1f-assembly)*(i%2==0?-18f:18f),baseline-size*.40f-(1f-assembly)*13f,r,celebrationPaint);
+                }
+            }
+        }
+        c.restore();
+    }
+
+    private void drawRescueSelection(Canvas c,float h){
+        // Leave the entire frozen vessel visible for precise target selection.
+        hudPanel(c,12,9,408,83,18,Palette.NEUTRAL_SURFACE);
+        label(c,"Scegli un blob",150,35,19,theme.onSurface,true);
+        label(c,"POP ×"+world.eraseCount+" · Tocca per continuare",150,57,12,theme.onSurfaceMuted,false);
+        int cancel=theme.forTier(3);
+        hudPanel(c,300,18,396,67,15,cancel);
+        label(c,"Annulla",348,48,15,ConsoleUi.ink(cancel),true);
+    }
+
     private boolean nextAvailable(){return !spec.endless&&!spec.trial&&spec.passed(world.score)&&spec.id+1<GameSpec.LEVELS.length;}
     private void drawGameOver(Canvas c,float h){
         c.drawColor(0x99000000);float t=h*.30f;
@@ -726,7 +878,11 @@ public final class LavaView extends View {
         label(c,world.mergeCount+" fusioni · "+world.dropCount+" lanci",210,t+119,14,theme.onSurfaceMuted,false);
         if(!spec.endless&&!spec.trial)label(c,"Extra "+spec.extras(world.score,world.maxTierReached,world.mergeCount)+"/"+spec.totalExtras(),210,t+144,14,theme.onSurfaceMuted,true);
         int retry=theme.forTier(3),home=theme.forTier(5),next=theme.forTier(4);
-        if(nextAvailable()){hudPanel(c,47,t+160,373,t+211,18,next);label(c,"Prossimo livello",210,t+192,17,ConsoleUi.ink(next),true);}
+        if(world.canRecoverWithPop()){
+            label(c,"Hai ancora "+world.eraseCount+" POP disponibili",210,t+144,14,theme.onSurfaceMuted,true);
+            hudPanel(c,47,t+160,373,t+211,18,next);
+            label(c,"Usa un POP e continua",210,t+192,17,ConsoleUi.ink(next),true);
+        }else if(nextAvailable()){hudPanel(c,47,t+160,373,t+211,18,next);label(c,"Prossimo livello",210,t+192,17,ConsoleUi.ink(next),true);}
         hudPanel(c,47,t+223,203,t+273,17,retry);label(c,"Riprova",125,t+254,16,ConsoleUi.ink(retry),true);
         hudPanel(c,217,t+223,373,t+273,17,home);label(c,"Home",295,t+254,16,ConsoleUi.ink(home),true);
     }
@@ -754,34 +910,42 @@ public final class LavaView extends View {
 
     private int actionAt(float x,float y,float h){
         if(world.gameOver){
+            if(rescueSelecting)return x>=300&&x<=396&&y>=18&&y<=67?UI_RESCUE_CANCEL:UI_NONE;
             float t=h*.30f;
-            if(x>=47&&x<=373&&y>=t+160&&y<=t+211&&nextAvailable())return UI_NEXT;
+            if(x>=47&&x<=373&&y>=t+160&&y<=t+211){
+                if(world.canRecoverWithPop())return UI_RESCUE;
+                if(nextAvailable())return UI_NEXT;
+            }
             if(y>=t+223&&y<=t+273){if(x>=47&&x<=203)return UI_RETRY;if(x>=217&&x<=373)return UI_HOME;}
             return UI_NONE;
         }
         float headerOffset=Math.max(0,Math.min(14,(h-780)*.12f));
         if(y>=15+headerOffset&&y<=65+headerOffset){
             if(x>=151&&x<=201)return UI_SOUND;
-            if(x>=214&&x<=264)return UI_MUSIC;
-            if(x>=277&&x<=327)return UI_HELP;
+            if(x>=245&&x<=295)return UI_HELP;
             if(x>=340&&x<=390)return UI_PAUSE;
         }
+        if(tutorialBannerVisible()&&TutorialLayout.skipHit(x,y,TutorialLayout.gameTop(h)))return UI_SKIP_TUTORIAL;
         float p=panelTop(h);
         if(y>=panelY(h,103)&&y<=panelY(h,150)){if(x>=22&&x<=204)return UI_SHAKE;if(x>=216&&x<=398)return UI_EXTRA;}
         return UI_NONE;
     }
     private void doAction(int a){
         switch(a){
-            case UI_SOUND:openVolume(false);break;
-            case UI_MUSIC:openVolume(true);break;
+            case UI_SOUND:openVolume();break;
             case UI_HELP:openHelp();break;
             case UI_PAUSE:openPause();break;
+            case UI_SKIP_TUTORIAL:onboarding.skip();break;
             case UI_SHAKE:
-                world.shake(8,-5,8);shakeAge=0;shakeStep=0;shakePress=1;
+                world.shake(8,-5,8);onboardingShake();shakeAge=0;shakeStep=0;shakePress=1;
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);saveCheckpoint();break;
             case UI_EXTRA:
                 if(spec.endless){if(world.eraseCount>0){eraseMode=!eraseMode;popPress=1;}}else if(!spec.trial)openExtras();
                 break;
+            case UI_RESCUE:
+                if(world.canRecoverWithPop()){rescueSelecting=true;eraseMode=false;}
+                break;
+            case UI_RESCUE_CANCEL:rescueSelecting=false;break;
             case UI_RETRY:restart();break;
             case UI_HOME:onHome.run();break;
             case UI_NEXT:if(nextAvailable())onNext.run();break;
@@ -821,7 +985,17 @@ public final class LavaView extends View {
                 activePointerId=MotionEvent.INVALID_POINTER_ID;
                 int a=uiAction;uiAction=UI_NONE;
                 if(a!=UI_NONE){if(a==actionAt(x,y,h)&&Math.abs(y-touchY)<25)doAction(a);invalidate();return true;}
-                if(world.gameOver)return true;
+                if(world.gameOver){
+                    if(rescueSelecting&&inVessel&&Math.abs(y-touchY)<20&&Math.abs(x-touchX)<20&&
+                            gameSession.recoverAt(wx,wy,SystemClock.uptimeMillis())){
+                        pops.add(new PopFx(world.lastPoppedX,world.lastPoppedY,world.lastPoppedRadius,world.lastPoppedTier));
+                        rescueSelecting=false;eraseMode=false;hugAge=HUG_DISPLAY_SECONDS;
+                        blockedFlash=0f;shakeAge=1f;shakeStep=0;simulationClock.reset();
+                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        popPress=1;saveCheckpoint();
+                    }
+                    invalidate();return true;
+                }
                 if(eraseMode){
                     if(inVessel&&Math.abs(y-touchY)<20&&Math.abs(x-touchX)<20&&world.eraseAt(wx,wy)){
                         pops.add(new PopFx(world.lastPoppedX,world.lastPoppedY,world.lastPoppedRadius,world.lastPoppedTier));
@@ -831,7 +1005,7 @@ public final class LavaView extends View {
                 }
                 if(aiming&&inVessel){
                     aimX=BlobWorld.clamp(wx,49,371);
-                    if(world.launch(aimX)){performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);saveCheckpoint();}
+                    if(world.launch(aimX)){if(tutorialActive())onboarding.launched();performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);saveCheckpoint();}
                     else blockedFlash=.9f;
                 }
                 aiming=false;draggingFromTray=false;invalidate();return true;
@@ -843,7 +1017,7 @@ public final class LavaView extends View {
 
     private void restart() {
         gameSession.restart(SystemClock.uptimeMillis());
-        waves.clear();droplets.clear();pops.clear();
+        waves.clear();droplets.clear();pops.clear();hugs.reset();hugAge=HUG_DISPLAY_SECONDS;rescueSelecting=false;
         blockedFlash=0f;eraseMode=false;aiming=false;draggingFromTray=false;draggingVolume=false;
         activePointerId=MotionEvent.INVALID_POINTER_ID;
         shakeAge=1f;shakePress=popPress=0f;shakeStep=0;scorePulse=0f;lastAnimatedScore=0L;
