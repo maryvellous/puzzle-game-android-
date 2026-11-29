@@ -69,6 +69,7 @@ final class GameSave {
 
     static GameSpec findSpec(int id){
         for(GameSpec spec:GameSpec.LEVELS)if(spec.id==id)return spec;
+        for(GameSpec spec:GameSpec.ENDLESS_LEVELS)if(spec.id==id)return spec;
         for(GameSpec spec:GameSpec.ENDLESS)if(spec.id==id)return spec;
         for(GameSpec spec:GameSpec.TRIALS)if(spec.id==id)return spec;
         return null;
