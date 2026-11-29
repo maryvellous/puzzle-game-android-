@@ -305,8 +305,8 @@ public final class LavaView extends View {
         if(world.gameOver){
             if(rescueSelecting&&world.canRecoverWithPop())drawRescueSelection(canvas,h);
             else drawGameOver(canvas,h);
-        }else if(combo.visible())drawCelebration(canvas,h,combo.label(),combo.bonusLabel()+" punti",combo.age(),false);
-        else if(hugAge<ComboTracker.DISPLAY_SECONDS)drawCelebration(canvas,h,"BLOB HUG!","",hugAge,true);
+        }else if(combo.visible())drawCelebration(canvas,h,combo.label(),combo.bonusLabel()+" punti",combo.age(),combo.animationAge(),false);
+        else if(hugAge<ComboTracker.DISPLAY_SECONDS)drawCelebration(canvas,h,"BLOB HUG!","",hugAge,hugAge,true);
         else if(tutorialActive()&&!eraseMode)drawTutorial(canvas,h);
 
         canvas.restore();
@@ -790,10 +790,10 @@ public final class LavaView extends View {
         }
         celebrationWidth=cursor;
     }
-    private void drawCelebration(Canvas c,float h,String title,String subtitle,float age,boolean hug){
+    private void drawCelebration(Canvas c,float h,String title,String subtitle,float age,float animationAge,boolean hug){
         prepareCelebration(hug);
         boolean motion=android.animation.ValueAnimator.areAnimatorsEnabled();
-        float assembly=motion?Math.min(1f,age/.16f):1f;
+        float assembly=motion?Math.min(1f,animationAge/.16f):1f;
         float fade=motion?Math.max(0f,Math.min(1f,(ComboTracker.DISPLAY_SECONDS-age)/.30f)):1f;
         // Reserve the actual gap between HUD and vessel, not a fixed baseline.
         float headerBottom=65f+Math.max(0f,Math.min(14f,(h-780f)*.12f));
@@ -807,8 +807,9 @@ public final class LavaView extends View {
         celebrationDetail.setTextSize(Math.min(16f,size*.53f));
         String multiplier=hug?"":title.substring("BLOB!".length()).trim();
         float wordWidth=celebrationWidth*unit;
-        float multiWidth=hug?0:celebrationDetail.measureText(multiplier)+8f;
-        float bonusWidth=stacked||hug?0:celebrationDetail.measureText(subtitle)+13f;
+        // Fixed slots keep the word anchored even when the counter gains a digit.
+        float multiWidth=hug?0:celebrationDetail.measureText("×999")+8f;
+        float bonusWidth=stacked||hug?0:celebrationDetail.measureText("+9999 punti")+13f;
         float total=wordWidth+multiWidth+bonusWidth;
         // Fit even unusually large combo multipliers into the reserved band.
         float fit=Math.min(1f,326f/Math.max(1f,total));
@@ -827,7 +828,7 @@ public final class LavaView extends View {
         for(int i=0;i<celebrationCount;i++){
             if(celebrationWord.charAt(i)==' ')continue;
             float cx=celebrationCenters[i],cy=-11f;
-            float wobble=motion?(float)Math.sin(age*8f+i*.9f):0;
+            float wobble=motion?(float)Math.sin(animationAge*8f+i*.9f)*(hug?1f:1f-assembly):0;
             float burst=1f-assembly;
             int color=theme.forTier(2+i%3);
             if(Palette.relativeLuminance(color)<.14f)color=theme.forTier(0);
@@ -844,9 +845,15 @@ public final class LavaView extends View {
         }
         celebrationDetail.setColor(withAlpha(theme.text,alpha));
         if(!hug){
+            float detailSize=celebrationDetail.getTextSize();
+            celebrationDetail.setTextSize(detailSize*Math.min(1f,Math.max(1f,multiWidth-8f)/Math.max(1f,celebrationDetail.measureText(multiplier))));
             c.drawText(multiplier,left+wordWidth+5f,baseline-1f,celebrationDetail);
+            celebrationDetail.setTextSize(detailSize);
             if(stacked)c.drawText(subtitle,210f-celebrationDetail.measureText(subtitle)*.5f,bottom-4f,celebrationDetail);
-            else c.drawText(subtitle,left+wordWidth+multiWidth+8f,baseline-1f,celebrationDetail);
+            else {
+                celebrationDetail.setTextSize(detailSize*Math.min(1f,Math.max(1f,bonusWidth-13f)/Math.max(1f,celebrationDetail.measureText(subtitle))));
+                c.drawText(subtitle,left+wordWidth+multiWidth+8f,baseline-1f,celebrationDetail);
+            }
         }
         // Irregular palette-coloured droplets fly in and merge at the
         // beginning, then a sparse side spray recedes. No dotted lettering.
@@ -854,7 +861,7 @@ public final class LavaView extends View {
         if(motion){
             for(int i=0;i<12;i++){
                 float sign=i<6?-1f:1f;
-                float t=Math.min(1f,age/.75f);
+                float t=Math.min(1f,animationAge/.75f);
                 float x=210f+sign*(total*.5f+6f+(i%6)*4f+t*8f);
                 float y=top+room*(.18f+((i*13)%7)*.105f);
                 float r=(1.4f+(i%3)*.8f)*(1f-.40f*t);
