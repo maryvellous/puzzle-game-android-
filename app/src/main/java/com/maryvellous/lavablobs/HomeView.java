@@ -103,7 +103,7 @@ public final class HomeView extends View {
         float tx=l+width*.47f,avail=width*.48f;
         int ink=selected?theme.onSurface:theme.text,muted=selected?theme.onSurfaceMuted:theme.muted;
         text(c,s.endless?"INFINITA":"LIVELLO "+(s.id+1),tx,t+height*.22f,11*f,muted,true,avail);
-        text(c,s.name.replace("Infinita · ",""),tx,t+height*.43f,23*f,ink,true,avail);
+        text(c,s.name,tx,t+height*.43f,23*f,ink,true,avail);
         String status=lock?"Bloccato":s.endless?"Record "+progress.record(s.id):progress.cleared(s.id)?"Completato · "+progress.extras(s.id)+"/"+s.totalExtras()+" extra":"Obiettivo "+s.minScore;
         text(c,status,tx,t+height*.63f,13*f,muted,false,avail);
         if(!lock&&selected){
