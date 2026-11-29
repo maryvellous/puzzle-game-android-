@@ -35,7 +35,7 @@ public final class HomeView extends View {
     private final HashMap<Integer,Vessel> miniatures=new HashMap<>();
     private final long start=System.nanoTime();
     private boolean endless,dragging,carouselGesture;
-    private float position,storyPosition,endlessPosition,downX,downY,downPosition;
+    private float position,downX,downY,downPosition;
     private ValueAnimator animator;
     private AlertDialog modal;
     private int pointer=MotionEvent.INVALID_POINTER_ID;
@@ -46,9 +46,10 @@ public final class HomeView extends View {
         showScrollHint=!uiPreferences.getBoolean("home_carousel_swiped_v1",false);
         saved=gameSave.peek();themeStore=new ThemeStore(context);selectedTheme=themeStore.selection();theme=themeStore.current();
         if(!showScrollHint)hintAlpha=0;
-        storyPosition=progress.highestUnlocked();endless=saved!=null&&saved.spec.endless;
-        if(endless)for(int i=0;i<GameSpec.ENDLESS.length;i++)if(GameSpec.ENDLESS[i].id==saved.spec.id)endlessPosition=i;
-        position=endless?endlessPosition:storyPosition;setLayerType(View.LAYER_TYPE_HARDWARE,null);
+        endless=saved!=null&&saved.spec.endless;
+        int savedIndex=saved==null?-1:saved.spec.storyIndex();
+        position=savedIndex>=0?Math.min(savedIndex,progress.highestUnlocked()):progress.highestUnlocked();
+        setLayerType(View.LAYER_TYPE_HARDWARE,null);
     }
     private float scale(){return Math.min(getWidth()/W,getHeight()/620f);}
     private float offX(){return (getWidth()-W*scale())*.5f;}
@@ -60,9 +61,9 @@ public final class HomeView extends View {
     private float center(){return (top()+bottom())*.5f;}
     private float cardHeight(){return Math.min(192,Math.max(88,(bottom()-top())*.53f));}
     private float step(){return cardHeight()*.93f+12;}
-    private GameSpec[] specs(){return endless?GameSpec.ENDLESS:GameSpec.LEVELS;}
+    private GameSpec[] specs(){return endless?GameSpec.ENDLESS_LEVELS:GameSpec.LEVELS;}
     private int focus(){return HomeCarousel.nearest(position,specs().length);}
-    private boolean locked(GameSpec s){return !s.endless&&s.id>progress.highestUnlocked();}
+    private boolean locked(GameSpec s){return !s.selectable(progress.highestUnlocked());}
     private void flat(Canvas c,float l,float t,float r,float b,float radius,int fill){panel(c,l,t,r,b,radius,fill,fill,0);}
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);if(getWidth()==0||getHeight()==0)return;
@@ -102,7 +103,7 @@ public final class HomeView extends View {
         drawPreview(c,s.shape,l+12*f,t+9*f,l+width*.43f,t+height-9*f,lock);
         float tx=l+width*.47f,avail=width*.48f;
         int ink=selected?theme.onSurface:theme.text,muted=selected?theme.onSurfaceMuted:theme.muted;
-        text(c,s.endless?"INFINITA":"LIVELLO "+(s.id+1),tx,t+height*.22f,11*f,muted,true,avail);
+        text(c,s.endless?"INFINITA · "+(s.storyIndex()+1):"LIVELLO "+(s.id+1),tx,t+height*.22f,11*f,muted,true,avail);
         text(c,s.name,tx,t+height*.43f,23*f,ink,true,avail);
         String status=lock?"Bloccato":s.endless?"Record "+progress.record(s.id):progress.cleared(s.id)?"Completato · "+progress.extras(s.id)+"/"+s.totalExtras()+" extra":"Obiettivo "+s.minScore;
         text(c,status,tx,t+height*.63f,13*f,muted,false,avail);
@@ -118,7 +119,7 @@ public final class HomeView extends View {
             int fill=theme.forTier(4),ink=ConsoleUi.ink(fill);
             flat(c,22,p+12,398,p+68,20,fill);
             text(c,"Continua partita",38,p+35,19,ink,true,300);
-            text(c,(saved.spec.endless?"Infinita":"Livello "+(saved.spec.id+1))+" · "+saved.points()+" punti",38,p+55,12,ink,false,290);
+            text(c,(saved.spec.endless?"Infinita · "+saved.spec.name:"Livello "+(saved.spec.id+1))+" · "+saved.points()+" punti",38,p+55,12,ink,false,290);
             textCentered(c,"›",372,p+46,28,ink,true);
         }
         text(c,"Modalità",20,y+29,13,theme.onSurface,true,105);text(c,"infinita",20,y+48,13,theme.onSurface,true,105);
@@ -142,7 +143,7 @@ public final class HomeView extends View {
         animator=ValueAnimator.ofFloat(position,dest);animator.setDuration(300);animator.setInterpolator(new DecelerateInterpolator(1.6f));
         animator.addUpdateListener(a->{position=(float)a.getAnimatedValue();invalidate();});animator.start();
     }
-    private void switchMode(){stopAnimation();if(endless)endlessPosition=focus();else storyPosition=focus();endless=!endless;position=endless?endlessPosition:storyPosition;invalidate();}
+    private void switchMode(){stopAnimation();position=focus();endless=!endless;invalidate();}
     private boolean hit(int i,float x,float y){float f=HomeCarousel.scale(i-position),cy=center()+(i-position)*step();return Math.abs(x-210)<=188*f&&Math.abs(y-cy)<=cardHeight()*f*.5f;}
     @Override public boolean onTouchEvent(MotionEvent e){
         if(getWidth()==0||getHeight()==0)return false;float x=(e.getX()-offX())/scale(),y=e.getY()/scale();
