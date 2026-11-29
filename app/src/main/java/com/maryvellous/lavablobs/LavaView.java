@@ -46,10 +46,11 @@ public final class LavaView extends View {
     private AlertDialog modal;
     private boolean lifecyclePaused;
     private final SharedPreferences uiPreferences;
+    private final Onboarding onboarding;
     private int musicVolume;
     private int uiAction;
     private float touchX,touchY;
-    private static final int UI_NONE=0,UI_SOUND=1,UI_MUSIC=2,UI_HELP=3,UI_PAUSE=4,UI_SHAKE=5,UI_EXTRA=6,UI_RETRY=7,UI_HOME=8,UI_NEXT=9,UI_RESCUE=10,UI_RESCUE_CANCEL=11;
+    private static final int UI_NONE=0,UI_SOUND=1,UI_MUSIC=2,UI_HELP=3,UI_PAUSE=4,UI_SHAKE=5,UI_EXTRA=6,UI_RETRY=7,UI_HOME=8,UI_NEXT=9,UI_RESCUE=10,UI_RESCUE_CANCEL=11,UI_SKIP_TUTORIAL=12;
     private float panelTop(float h){return GameConsoleLayout.panelTop(h);}
     private float panelY(float h,float y){return GameConsoleLayout.panelY(h,y);}
     private Vessel layoutVessel;
@@ -145,6 +146,8 @@ public final class LavaView extends View {
         super(context);
         this.spec=spec;this.onHome=onHome;this.onNext=onNext;this.progress=progress;
         uiPreferences=context.getSharedPreferences("lava_blobs",Context.MODE_PRIVATE);
+        onboarding=new Onboarding(uiPreferences.getInt(Onboarding.KEY,Onboarding.SELECT),step->uiPreferences.edit().putInt(Onboarding.KEY,step).apply());
+        if(!spec.endless&&!spec.trial)onboarding.selectedStory();
         musicVolume=uiPreferences.getInt("music_volume",70);
         // Approved refined + aggregated audio in every gameplay build.
         audio=new V2GameSound(context);
@@ -203,6 +206,7 @@ public final class LavaView extends View {
         if(paused()||world.gameOver)return;
         gameSession.action(SystemClock.uptimeMillis());
         world.shake(sensorX, sensorY, sensorZ);
+        onboardingShake();
         invalidate();
     }
 
@@ -243,6 +247,7 @@ public final class LavaView extends View {
         }
         for (BlobWorld.Merge merge : world.consumeMerges()) {
             combo.merge(merge.comboCount,merge.bonusPoints);
+            if(tutorialActive())onboarding.merged();
             // Audio observes the same authoritative fusion directly from BlobWorld.
             waves.add(new Wave(merge.x, merge.y, merge.radius, merge.tier));
             for (int i = 0; i < 16; i++) {
@@ -304,6 +309,7 @@ public final class LavaView extends View {
             else drawGameOver(canvas,h);
         }else if(combo.visible())drawCelebration(canvas,h,combo.label(),combo.bonusLabel()+" punti",combo.age(),false);
         else if(hugAge<ComboTracker.DISPLAY_SECONDS)drawCelebration(canvas,h,"BLOB HUG!","",hugAge,true);
+        else if(tutorialActive()&&!eraseMode)drawTutorial(canvas,h);
 
         canvas.restore();
         long canvasNs=perfLogging?System.nanoTime()-canvasStart:0L;
@@ -619,8 +625,38 @@ public final class LavaView extends View {
         modal.setOnDismissListener(dialog->{modal=null;simulationClock.reset();if(!lifecyclePaused)audio.resume();invalidate();});
         modal.show();invalidate();
     }
+    private boolean tutorialActive(){return !spec.endless&&!spec.trial&&onboarding.active()&&onboarding.step()!=Onboarding.SELECT;}
+    private void onboardingShake(){
+        if(tutorialActive()&&onboarding.shook(!world.blobs.isEmpty()))
+            android.widget.Toast.makeText(getContext(),"Tutorial completato! Buon divertimento.",android.widget.Toast.LENGTH_SHORT).show();
+    }
+    private float tutorialTop(float h){return 70f+Math.max(0f,Math.min(14f,(h-780)*.12f));}
+    private boolean tutorialBannerVisible(){return tutorialActive()&&!world.gameOver&&!eraseMode&&!combo.visible()&&hugAge>=ComboTracker.DISPLAY_SECONDS;}
+    private void drawTutorial(Canvas c,float h){
+        float t=tutorialTop(h);
+        hudPanel(c,15,t,405,t+53,16,Palette.NEUTRAL_SURFACE);
+        int step=onboarding.step();
+        String title=step==Onboarding.LAUNCH?"2/4 · Lancia un blob":step==Onboarding.MERGE?"3/4 · Fai una fusione":"4/4 · Scuoti";
+        String hint=step==Onboarding.LAUNCH?"Tocca il vasetto o trascina il blob.":step==Onboarding.MERGE?"Unisci due blob uguali: guadagni punti.":"Scuoti il telefono o premi Scuoti.";
+        bigNumber(c,title,161,t+21,16,theme.onSurface,274);
+        bigNumber(c,hint,161,t+40,12,theme.onSurfaceMuted,274);
+        int fill=theme.forTier(3);
+        hudPanel(c,309,t+6,398,t+47,14,fill);
+        label(c,"Salta",353.5f,t+32,14,ConsoleUi.ink(fill),true);
+        // Mark the real interactive target without intercepting its touches.
+        if(step==Onboarding.SHAKE||step==Onboarding.LAUNCH){
+            line.setColor(theme.text);line.setStrokeWidth(2f);
+            if(step==Onboarding.SHAKE)c.drawRoundRect(19,panelY(h,103)-3,207,panelY(h,150)+3,20,20,line);
+            else c.drawRoundRect(21,entryY(h)-27,399,entryY(h)+27,25,25,line);
+        }
+    }
     private void openHelp(){
-        LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,spec.endless);showSheet("Come si gioca",body);
+        LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,spec.endless);
+        if(!spec.endless&&!spec.trial){
+            ConsoleUi.action(body,"Ripeti tutorial in partita",theme.forTier(4),()->{onboarding.repeatGame();dismissSheet();});
+            if(tutorialActive())ConsoleUi.action(body,"Salta tutorial",theme.forTier(3),()->{onboarding.skip();dismissSheet();});
+        }
+        showSheet("Come si gioca",body);
     }
     private void volume(LinearLayout body,String title,int initial,boolean music){
         TextView value=ConsoleUi.text(getContext(),title+" · "+initial+"%",16);body.addView(value);
@@ -864,6 +900,8 @@ public final class LavaView extends View {
             if(x>=277&&x<=327)return UI_HELP;
             if(x>=340&&x<=390)return UI_PAUSE;
         }
+        float tt=tutorialTop(h);
+        if(tutorialBannerVisible()&&x>=309&&x<=398&&y>=tt+6&&y<=tt+47)return UI_SKIP_TUTORIAL;
         float p=panelTop(h);
         if(y>=panelY(h,103)&&y<=panelY(h,150)){if(x>=22&&x<=204)return UI_SHAKE;if(x>=216&&x<=398)return UI_EXTRA;}
         return UI_NONE;
@@ -874,8 +912,9 @@ public final class LavaView extends View {
             case UI_MUSIC:openVolume(true);break;
             case UI_HELP:openHelp();break;
             case UI_PAUSE:openPause();break;
+            case UI_SKIP_TUTORIAL:onboarding.skip();break;
             case UI_SHAKE:
-                world.shake(8,-5,8);shakeAge=0;shakeStep=0;shakePress=1;
+                world.shake(8,-5,8);onboardingShake();shakeAge=0;shakeStep=0;shakePress=1;
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);saveCheckpoint();break;
             case UI_EXTRA:
                 if(spec.endless){if(world.eraseCount>0){eraseMode=!eraseMode;popPress=1;}}else if(!spec.trial)openExtras();
@@ -943,7 +982,7 @@ public final class LavaView extends View {
                 }
                 if(aiming&&inVessel){
                     aimX=BlobWorld.clamp(wx,49,371);
-                    if(world.launch(aimX)){performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);saveCheckpoint();}
+                    if(world.launch(aimX)){if(tutorialActive())onboarding.launched();performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);saveCheckpoint();}
                     else blockedFlash=.9f;
                 }
                 aiming=false;draggingFromTray=false;invalidate();return true;
