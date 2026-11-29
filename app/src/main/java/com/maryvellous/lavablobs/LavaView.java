@@ -762,69 +762,116 @@ public final class LavaView extends View {
         c.drawCircle(x,y,r,line);
     }
 
-    // Reusable particle glyph raster, sampled once per changed combo label.
-    private final Paint comboGlyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.Bitmap comboGlyph=android.graphics.Bitmap.createBitmap(360,72,android.graphics.Bitmap.Config.ALPHA_8);
-    private final Canvas comboGlyphCanvas=new Canvas(comboGlyph);
-    private final float[] comboPX=new float[1000],comboPY=new float[1000];
-    private int comboParticles;
-    private String sampledCombo="",sampledBonus="";
-    private void sampleCelebration(String title,String subtitle){
-        if(sampledCombo.equals(title)&&sampledBonus.equals(subtitle))return;
-        sampledCombo=title;sampledBonus=subtitle;
-        comboGlyph.eraseColor(Color.TRANSPARENT);
-        comboGlyphPaint.setColor(Color.WHITE);comboGlyphPaint.setTypeface(FONT_DISPLAY);
-        comboGlyphPaint.setTextAlign(Paint.Align.CENTER);
-        comboGlyphPaint.setTextSize(32);
-        float width=comboGlyphPaint.measureText(sampledCombo);
-        if(width>320)comboGlyphPaint.setTextSize(32*320/width);
-        comboGlyphCanvas.drawText(sampledCombo,180,34,comboGlyphPaint);
-        comboGlyphPaint.setTextSize(19);
-        if(!sampledBonus.isEmpty())comboGlyphCanvas.drawText(sampledBonus,180,59,comboGlyphPaint);
-        comboParticles=0;
-        for(int y=2;y<72;y+=3)for(int x=2;x<360;x+=3){
-            if(Color.alpha(comboGlyph.getPixel(x,y))>110&&comboParticles<comboPX.length){
-                comboPX[comboParticles]=x-180;comboPY[comboParticles]=y;
-                comboParticles++;
-            }
+    // The arriving droplets coalesce into solid, soft lettering. Cache the
+    // vector contours, never draw a raster grid of circles during the hold.
+    private final Paint celebrationPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint celebrationDetail=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path[] celebrationLetters=new Path[10];
+    private final float[] celebrationCenters=new float[10];
+    private final float[] celebrationWidths=new float[10];
+    private String celebrationWord="";
+    private int celebrationCount;
+    private float celebrationWidth;
+    private void prepareCelebration(boolean hug){
+        String word=hug?"BLOB HUG!":"BLOB!";
+        if(word.equals(celebrationWord))return;
+        celebrationWord=word;
+        celebrationPaint.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
+        celebrationPaint.setTextSize(32f);celebrationPaint.setTextAlign(Paint.Align.LEFT);
+        celebrationCount=word.length();float cursor=0;
+        for(int i=0;i<celebrationCount;i++){
+            String ch=word.substring(i,i+1);
+            float width=celebrationPaint.measureText(ch);
+            Path path=celebrationLetters[i];if(path==null)celebrationLetters[i]=path=new Path();
+            path.reset();celebrationPaint.getTextPath(ch,0,ch.length(),cursor+1,0,path);
+            celebrationCenters[i]=cursor+width*.5f+1;
+            celebrationWidths[i]=width;
+            cursor+=width+1.6f;
         }
+        celebrationWidth=cursor;
     }
     private void drawCelebration(Canvas c,float h,String title,String subtitle,float age,boolean hug){
-        sampleCelebration(title,subtitle);
+        prepareCelebration(hug);
         boolean motion=android.animation.ValueAnimator.areAnimatorsEnabled();
         float assembly=motion?Math.min(1f,age/.16f):1f;
-        float fade=motion?Math.min(1f,(ComboTracker.DISPLAY_SECONDS-age)/.30f):1f;
-        float burst=1f-assembly;
-        float top=76f+Math.max(0f,Math.min(14f,(h-780f)*.12f));
-        paint.setShader(null);paint.setStyle(Paint.Style.FILL);
-        // The glyph itself consists of tiny rounded droplets, not a text badge.
-        // Use a dark legible theme colour for the core and palette colours for spray.
-        int ink=theme.text;
-        int alpha=(int)(255*fade);
-        for(int i=0;i<comboParticles;i++){
-            float px=comboPX[i],py=comboPY[i];
-            float dx=motion?burst*((i*37%41)-20):0;
-            float dy=motion?burst*((i*19%27)-13):0;
-            paint.setColor(withAlpha(ink,alpha));
-            c.drawCircle(210+px+dx,top+py+dy,1.72f,paint);
+        float fade=motion?Math.max(0f,Math.min(1f,(ComboTracker.DISPLAY_SECONDS-age)/.30f)):1f;
+        // Reserve the actual gap between HUD and vessel, not a fixed baseline.
+        float headerBottom=65f+Math.max(0f,Math.min(14f,(h-780f)*.12f));
+        float top=headerBottom+3f,bottom=screenY(world.vessel.top,h)-5f;
+        float room=Math.max(1f,bottom-top);
+        boolean stacked=!hug&&room>=52f;
+        float size=Math.min(34f,room*(stacked?.62f:.90f));
+        float unit=size/32f;
+        celebrationDetail.setTypeface(FONT_MEDIUM);
+        celebrationDetail.setTextAlign(Paint.Align.LEFT);
+        celebrationDetail.setTextSize(Math.min(16f,size*.53f));
+        String multiplier=hug?"":title.substring("BLOB!".length()).trim();
+        float wordWidth=celebrationWidth*unit;
+        float multiWidth=hug?0:celebrationDetail.measureText(multiplier)+8f;
+        float bonusWidth=stacked||hug?0:celebrationDetail.measureText(subtitle)+13f;
+        float total=wordWidth+multiWidth+bonusWidth;
+        // Fit even unusually large combo multipliers into the reserved band.
+        float fit=Math.min(1f,326f/Math.max(1f,total));
+        unit*=fit;size*=fit;wordWidth*=fit;multiWidth*=fit;bonusWidth*=fit;total*=fit;
+        celebrationDetail.setTextSize(celebrationDetail.getTextSize()*fit);
+        float baseline=stacked?top+room*.50f:top+room*.50f+size*.32f;
+        float left=210f-total*.5f;
+        int alpha=Math.round(255f*fade);
+        c.save();c.clipRect(10,top,410,bottom);
+        // Flat, warm blob colours from the current theme. The solid pale
+        // keyline mirrors the rim of actual blobs and improves small-size contrast.
+        celebrationPaint.setShader(null);
+        celebrationPaint.setStrokeJoin(Paint.Join.ROUND);
+        celebrationPaint.setStrokeCap(Paint.Cap.ROUND);
+        float core=motion?Math.min(1f,assembly*1.5f):1f;
+        for(int i=0;i<celebrationCount;i++){
+            if(celebrationWord.charAt(i)==' ')continue;
+            float cx=celebrationCenters[i],cy=-11f;
+            float wobble=motion?(float)Math.sin(age*8f+i*.9f):0;
+            float burst=1f-assembly;
+            int color=theme.forTier(2+i%3);
+            if(Palette.relativeLuminance(color)<.14f)color=theme.forTier(0);
+            c.save();c.translate(left,baseline);c.scale(unit,unit);
+            c.translate((i%2==0?-1:1)*burst*9f,wobble*.8f-burst*4f);
+            c.scale(1f+.045f*wobble,1f-.065f*wobble,cx,cy);
+            celebrationPaint.setStyle(Paint.Style.STROKE);celebrationPaint.setStrokeWidth(2.7f);
+            celebrationPaint.setColor(withAlpha(Palette.mix(color,Palette.VESSEL_OUTLINE,.55f),Math.round(alpha*core)));
+            c.drawPath(celebrationLetters[i],celebrationPaint);
+            celebrationPaint.setStyle(Paint.Style.FILL_AND_STROKE);celebrationPaint.setStrokeWidth(1.25f);
+            celebrationPaint.setColor(withAlpha(color,Math.round(alpha*core)));
+            c.drawPath(celebrationLetters[i],celebrationPaint);
+            c.restore();
         }
-        if(hug){
-            // A small heart made of the same droplets, not a font glyph.
-            paint.setColor(withAlpha(theme.forTier(5),alpha));
-            for(int iy=0;iy<9;iy++)for(int ix=0;ix<11;ix++){
-                float x=(ix-5)/5f,y=(4-iy)/4f;
-                float q=x*x+y*y-1f;
-                if(q*q*q-x*x*y*y*y<=0)c.drawCircle(210+(ix-5)*2.9f,top+47+iy*2.9f,1.7f,paint);
+        celebrationDetail.setColor(withAlpha(theme.text,alpha));
+        if(!hug){
+            c.drawText(multiplier,left+wordWidth+5f,baseline-1f,celebrationDetail);
+            if(stacked)c.drawText(subtitle,210f-celebrationDetail.measureText(subtitle)*.5f,bottom-4f,celebrationDetail);
+            else c.drawText(subtitle,left+wordWidth+multiWidth+8f,baseline-1f,celebrationDetail);
+        }
+        // Irregular palette-coloured droplets fly in and merge at the
+        // beginning, then a sparse side spray recedes. No dotted lettering.
+        celebrationPaint.setStyle(Paint.Style.FILL);
+        if(motion){
+            for(int i=0;i<12;i++){
+                float sign=i<6?-1f:1f;
+                float t=Math.min(1f,age/.75f);
+                float x=210f+sign*(total*.5f+6f+(i%6)*4f+t*8f);
+                float y=top+room*(.18f+((i*13)%7)*.105f);
+                float r=(1.4f+(i%3)*.8f)*(1f-.40f*t);
+                celebrationPaint.setColor(withAlpha(theme.forTier(1+i%6),Math.round(alpha*(1f-t))));
+                c.drawOval(x-r,y-r*.85f,x+r,y+r*.85f,celebrationPaint);
+            }
+            if(assembly<1f){
+                for(int i=0;i<celebrationCount;i++){
+                    if(celebrationWord.charAt(i)==' ')continue;
+                    float x=left+celebrationCenters[i]*unit;
+                    float r=2.1f*(1f-.4f*assembly);
+                    celebrationPaint.setColor(withAlpha(theme.forTier(2+i%3),Math.round(alpha*(1f-assembly))));
+                    c.drawCircle(x+(1f-assembly)*(i%2==0?-18f:18f),baseline-size*.40f-(1f-assembly)*13f,r,celebrationPaint);
+                }
             }
         }
-        for(int i=0;i<18;i++){
-            float sign=i<9?-1f:1f;
-            float spread=motion?Math.min(1f,age/.65f)*25:0;
-            float x=210+sign*(100+(i%9)*7+spread);
-            float y=top+12+(i*17%47);
-            paint.setColor(withAlpha(theme.forTier(2+i%6),alpha));
-            c.drawCircle(x,y,2f+i%4,paint);
-        }
+        c.restore();
     }
 
     private void drawRescueSelection(Canvas c,float h){
