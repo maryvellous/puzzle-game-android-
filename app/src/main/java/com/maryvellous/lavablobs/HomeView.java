@@ -29,6 +29,7 @@ public final class HomeView extends View {
     private final Path path=new Path(),glyph=new Path(),warped=new Path();
     private final android.content.SharedPreferences uiPreferences;
     private final Onboarding onboarding;
+    private final TutorialCoach tutorialCoach=new TutorialCoach();
     private boolean showScrollHint;
     private float hintAlpha=1f;
     private ValueAnimator hintAnimator;
@@ -71,12 +72,7 @@ public final class HomeView extends View {
         flat(c,22,22,398,99,32,theme.forTier(BlobTitle.backing(selectedTheme)));
         float t=ValueAnimator.areAnimatorsEnabled()?(System.nanoTime()-start)/1e9f:0;
         BlobTitle.drawHome(c,letter,paint,glyph,warped,theme,selectedTheme,t,55,79);
-        if(onboarding.active()){
-            String hint=endless?"Passa alla modalità storia":onboarding.step()==Onboarding.SELECT?"1/4 · Scegli un livello":"Continua il tutorial";
-            textCentered(c,hint,164,122,15,theme.text,true);
-            flat(c,315,105,398,130,12,theme.forTier(3));
-            textCentered(c,"Salta",356,122,13,ConsoleUi.ink(theme.forTier(3)),true);
-        }else textCentered(c,endless?"Scegli un recipiente":"Scegli un livello",210,122,15,theme.text,true);
+        textCentered(c,endless?"Scegli un recipiente":"Scegli un livello",210,122,15,theme.text,true);
         c.save();c.clipRect(0,top(),W,bottom());
         int f=focus();for(int i=0;i<specs().length;i++)if(i!=f&&Math.abs(i-position)<2.5f)drawCard(c,i);
         drawCard(c,f);c.restore();
@@ -92,10 +88,32 @@ public final class HomeView extends View {
         textCentered(c,"‹",70,consoleTop()-13,24,theme.text,true);
         textCentered(c,(f+1)+" / "+specs().length,210,consoleTop()-15,13,theme.text,true);
         textCentered(c,"›",350,consoleTop()-13,24,theme.text,true);
-        drawConsole(c);c.restore();
+        drawConsole(c);
+        if(onboarding.active())drawHomeTutorial(c,f);
+        c.restore();
         if(ValueAnimator.areAnimatorsEnabled()&&hasWindowFocus()&&isShown())postInvalidateDelayed(33);
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)invalidate();}
+    private void drawHomeTutorial(Canvas c,int focus){
+        float phase=tutorialCoach.phase(onboarding.step());
+        float l,t,r,b;
+        boolean locked=locked(specs()[focus]);
+        if(endless){l=16;t=controlsTop()+9;r=186;b=controlsTop()+73;}
+        else if(locked){l=18;t=top();r=402;b=bottom();}
+        else {
+            float f=HomeCarousel.scale(focus-position),width=376*f,height=cardHeight()*f;
+            l=(W-width)*.5f-3;r=l+width+6;
+            float cy=center()+(focus-position)*step();
+            t=Math.max(top(),cy-height*.5f-3);b=Math.min(bottom(),cy+height*.5f+3);
+        }
+        tutorialCoach.dim(c,h(),l,t,r,b,24,false,0,0,0,0);
+        tutorialCoach.ring(c,l,t,r,b,24,phase,theme.forTier(3));
+        // Do not cover or intercept the focused card or the carousel gesture.
+        if(!endless&&!locked&&t>=top()+26)tutorialCoach.arrow(c,210,t-27,17,false,phase,Palette.NEUTRAL_SURFACE);
+        String title=endless?"Torna alla storia":locked?"Scegli un livello libero":onboarding.step()==Onboarding.SELECT?"Scegli il recipiente":"Continua il tutorial";
+        String hint=endless?"Tocca lo switch Infinita.":locked?"Scorri per trovare un livello.":"Tocca il livello per giocare.";
+        tutorialCoach.card(c,24,Onboarding.SELECT,title,hint,theme,phase);
+    }
     private void drawCard(Canvas c,int i){
         GameSpec s=specs()[i];boolean lock=locked(s),selected=i==focus();
         float f=HomeCarousel.scale(i-position),width=376*f,height=cardHeight()*f,cy=center()+(i-position)*step(),l=(W-width)*.5f,t=cy-height*.5f;
@@ -159,7 +177,7 @@ public final class HomeView extends View {
                 if(dragging){int target=HomeCarousel.target(downPosition,position,downY-y,step(),specs().length);if(!endless&&target>HomeCarousel.nearest(downPosition,specs().length))dismissScrollHint();snap(target);return true;}
                 if(Math.abs(x-downX)>18||Math.abs(y-downY)>18)return true;
                 performClick();
-                if(onboarding.active()&&x>=315&&x<=398&&y>=105&&y<=130&&downX>=315&&downX<=398&&downY>=105&&downY<=130){
+                if(onboarding.active()&&TutorialLayout.skipHit(x,y,24)&&TutorialLayout.skipHit(downX,downY,24)){
                     onboarding.skip();invalidate();return true;
                 }
                 if(y>=consoleTop()&&downY>=consoleTop()){
@@ -192,7 +210,7 @@ public final class HomeView extends View {
         LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,endless);
         body.addView(ConsoleUi.text(getContext(),"Condividi volontariamente un file con le statistiche delle ultime partite. Nessun invio automatico.",14));
         ConsoleUi.action(body,"Ripeti tutorial",theme.forTier(4),()->{
-            onboarding.repeatHome();
+            onboarding.repeatHome();tutorialCoach.reset();
             if(endless)switchMode();
             if(modal!=null)modal.dismiss();
             invalidate();

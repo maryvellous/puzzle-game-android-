@@ -47,6 +47,7 @@ public final class LavaView extends View {
     private boolean lifecyclePaused;
     private final SharedPreferences uiPreferences;
     private final Onboarding onboarding;
+    private final TutorialCoach tutorialCoach=new TutorialCoach();
     private int uiAction;
     private float touchX,touchY;
     private static final int UI_NONE=0,UI_SOUND=1,UI_HELP=3,UI_PAUSE=4,UI_SHAKE=5,UI_EXTRA=6,UI_RETRY=7,UI_HOME=8,UI_NEXT=9,UI_RESCUE=10,UI_RESCUE_CANCEL=11,UI_SKIP_TUTORIAL=12;
@@ -305,9 +306,11 @@ public final class LavaView extends View {
         if(world.gameOver){
             if(rescueSelecting&&world.canRecoverWithPop())drawRescueSelection(canvas,h);
             else drawGameOver(canvas,h);
-        }else if(combo.visible())drawCelebration(canvas,h,combo.label(),combo.bonusLabel()+" punti",combo.age(),combo.animationAge(),false);
-        else if(hugAge<ComboTracker.DISPLAY_SECONDS)drawCelebration(canvas,h,"BLOB HUG!","",hugAge,hugAge,true);
-        else if(tutorialActive()&&!eraseMode)drawTutorial(canvas,h);
+        }else {
+            if(tutorialBannerVisible())drawTutorial(canvas,h);
+            if(combo.visible())drawCelebration(canvas,h,combo.label(),combo.bonusLabel()+" punti",combo.age(),combo.animationAge(),false);
+            else if(hugAge<ComboTracker.DISPLAY_SECONDS)drawCelebration(canvas,h,"BLOB HUG!","",hugAge,hugAge,true);
+        }
 
         canvas.restore();
         long canvasNs=perfLogging?System.nanoTime()-canvasStart:0L;
@@ -627,30 +630,30 @@ public final class LavaView extends View {
         if(tutorialActive()&&onboarding.shook(!world.blobs.isEmpty()))
             android.widget.Toast.makeText(getContext(),"Tutorial completato! Buon divertimento.",android.widget.Toast.LENGTH_SHORT).show();
     }
-    private float tutorialTop(float h){return 70f+Math.max(0f,Math.min(14f,(h-780)*.12f));}
-    private boolean tutorialBannerVisible(){return tutorialActive()&&!world.gameOver&&!eraseMode&&!combo.visible()&&hugAge>=ComboTracker.DISPLAY_SECONDS;}
+    private boolean tutorialBannerVisible(){return tutorialActive()&&!world.gameOver&&!eraseMode;}
     private void drawTutorial(Canvas c,float h){
-        float t=tutorialTop(h);
-        hudPanel(c,15,t,405,t+53,16,Palette.NEUTRAL_SURFACE);
         int step=onboarding.step();
-        String title=step==Onboarding.LAUNCH?"2/4 · Lancia un blob":step==Onboarding.MERGE?"3/4 · Fai una fusione":"4/4 · Scuoti";
-        String hint=step==Onboarding.LAUNCH?"Tocca il vasetto o trascina il blob.":step==Onboarding.MERGE?"Unisci due blob uguali: guadagni punti.":"Scuoti il telefono o premi Scuoti.";
-        bigNumber(c,title,161,t+21,16,theme.onSurface,274);
-        bigNumber(c,hint,161,t+40,12,theme.onSurfaceMuted,274);
-        int fill=theme.forTier(3);
-        hudPanel(c,309,t+6,398,t+47,14,fill);
-        label(c,"Salta",353.5f,t+32,14,ConsoleUi.ink(fill),true);
-        // Mark the real interactive target without intercepting its touches.
-        if(step==Onboarding.SHAKE||step==Onboarding.LAUNCH){
-            line.setColor(theme.text);line.setStrokeWidth(2f);
-            if(step==Onboarding.SHAKE)c.drawRoundRect(19,panelY(h,103)-3,207,panelY(h,150)+3,20,20,line);
-            else c.drawRoundRect(21,entryY(h)-27,399,entryY(h)+27,25,25,line);
+        float phase=tutorialCoach.phase(step);
+        float top=Math.max(68,screenY(world.vessel.top,h)-7);
+        float bottom=entryY(h)+25;
+        boolean shake=step==Onboarding.SHAKE;
+        float buttonTop=panelY(h,103),buttonBottom=panelY(h,150);
+        tutorialCoach.dim(c,h,15,top,405,bottom,24,shake,19,buttonTop-3,207,buttonBottom+3);
+        if(step==Onboarding.LAUNCH){
+            tutorialCoach.ring(c,24,entryY(h)-24,396,entryY(h)+24,22,phase,theme.forTier(3));
+            if(!aiming)tutorialCoach.arrow(c,210,entryY(h)-30,25,true,phase,Palette.NEUTRAL_SURFACE);
+        }else if(shake){
+            tutorialCoach.ring(c,22,buttonTop,204,buttonBottom,17,phase,theme.forTier(3));
+            tutorialCoach.arrow(c,113,buttonTop-27,17,false,phase,theme.onSurface);
         }
+        String title=step==Onboarding.LAUNCH?"Lancia un blob":step==Onboarding.MERGE?"Fondi due blob":"Scuoti!";
+        String hint=step==Onboarding.LAUNCH?"Tocca il vetro o trascina.":step==Onboarding.MERGE?"Unisci due blob della stessa taglia.":"Agita il telefono o premi Scuoti.";
+        tutorialCoach.card(c,TutorialLayout.gameTop(h),step,title,hint,theme,phase);
     }
     private void openHelp(){
         LinearLayout body=ConsoleUi.column(getContext());ConsoleUi.help(body,theme,spec.endless);
         if(!spec.endless&&!spec.trial){
-            ConsoleUi.action(body,"Ripeti tutorial in partita",theme.forTier(4),()->{onboarding.repeatGame();dismissSheet();});
+            ConsoleUi.action(body,"Ripeti tutorial in partita",theme.forTier(4),()->{onboarding.repeatGame();tutorialCoach.reset();dismissSheet();});
             if(tutorialActive())ConsoleUi.action(body,"Salta tutorial",theme.forTier(3),()->{onboarding.skip();dismissSheet();});
         }
         showSheet("Come si gioca",body);
@@ -798,6 +801,7 @@ public final class LavaView extends View {
         // Reserve the actual gap between HUD and vessel, not a fixed baseline.
         float headerBottom=65f+Math.max(0f,Math.min(14f,(h-780f)*.12f));
         float top=headerBottom+3f,bottom=screenY(world.vessel.top,h)-5f;
+        if(tutorialBannerVisible()){top=Math.max(top,TutorialLayout.gameTop(h)+TutorialLayout.CARD_HEIGHT+7f);bottom=Math.max(bottom,top+49f);}
         float room=Math.max(1f,bottom-top);
         boolean stacked=!hug&&room>=52f;
         float size=Math.min(34f,room*(stacked?.62f:.90f));
@@ -948,8 +952,7 @@ public final class LavaView extends View {
             if(x>=245&&x<=295)return UI_HELP;
             if(x>=340&&x<=390)return UI_PAUSE;
         }
-        float tt=tutorialTop(h);
-        if(tutorialBannerVisible()&&x>=309&&x<=398&&y>=tt+6&&y<=tt+47)return UI_SKIP_TUTORIAL;
+        if(tutorialBannerVisible()&&TutorialLayout.skipHit(x,y,TutorialLayout.gameTop(h)))return UI_SKIP_TUTORIAL;
         float p=panelTop(h);
         if(y>=panelY(h,103)&&y<=panelY(h,150)){if(x>=22&&x<=204)return UI_SHAKE;if(x>=216&&x<=398)return UI_EXTRA;}
         return UI_NONE;

@@ -111,3 +111,7 @@ Feedback UI #83: fusioni ravvicinate rendevano la scritta intermittente. Separat
 ### Sei recipienti sperimentali per i tester
 
 Append-only: livelli 13–18 (profili 26–31), Serpente (corridoio a S), Trifoglio (tre camere), Saetta (asse a zig-zag), Morsa (due strozzature), Conchiglia (camera asimmetrica), Cactus (tasche alternate). Obiettivo 500, extra provvisori da calibrare con i JSON dei tester. Nessuna modifica ai primi 12 livelli, solver, audio o scoring; stesso contorno per collisioni e miniature, ingresso dal basso, nessun ostacolo interno. Infinita eredita i nuovi recipienti e sblocchi. Test geometrici e oracle collisioni estesi; CI e prova Android da verificare prima della consegna firmata.
+
+### Onboarding visivo — revisione per alpha
+
+Coach mark condiviso Home/partita: oscuramento selettivo, bordo pulsante sulla carta effettiva, ingresso e Scuoti, mini-dimostrazioni procedurali di lancio, fusione e telefono agitato. La superficie di gioco rimane leggibile e interattiva; nessun blocco di input, progressione soltanto da azioni reali. Card 1–4 con avanzamento, Salta sempre visibile anche durante BLOB!/HUG (celebrazioni spostate sotto la card solo durante il tutorial), ripetizione da Aiuto. Rispetta animazioni disattivate dal sistema. Nessuna modifica a solver, audio, scoring o salvataggi. Su dispositivo verificare leggibilità, sovrapposizioni su schermi corti, palette, lancio, fusione, shake, skip e replay. CI e collaudo Android da verificare.
