@@ -79,6 +79,7 @@ final class ProgressStore {
                 active=new JSONObject();
                 active.put("mode",saved.spec.trial?"vessel_trial":saved.spec.endless?"endless":"level");
                 active.put("level",saved.spec.id);active.put("vessel",saved.spec.shape);
+                if(saved.spec.storyIndex()>=0)active.put("storyLevel",saved.spec.storyIndex()+1);
                 active.put("finished",false);active.put("source","paused_checkpoint");
                 active.put("recoveryPending",GameSave.recoverableSnapshot(saved.spec,src));
                 active.put("points",saved.points());active.put("drops",saved.drops());
