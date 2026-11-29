@@ -105,3 +105,5 @@ Lo switch Home conserva la posizione del carosello: stessi dodici recipienti, no
 
 ### Ritocco celebrazioni dopo UI #81
 Feedback visivo: il testo a griglia di puntini risultava simile a un display LED e il bonus toccava il bordo del recipiente. Sostituito con lettering vettoriale pieno e spesso, palette e bordo morbido dei blob, lieve deformazione indipendente delle lettere, gocce in arrivo e spray laterale; moltiplicatore e bonus in testo continuo leggibile. Layout adattato allo spazio reale fra HUD e recipiente, in linea quando lo spazio verticale è ridotto. Stesso renderer per BLOB HUG!, stessa durata e punteggio; nessuna modifica al solver o all'audio. Da verificare visivamente sul Redmi, in particolare recipiente alto e combo x3.
+
+Feedback UI #83: fusioni ravvicinate rendevano la scritta intermittente. Separati orologio ingresso e durata: l'ingresso parte solo quando non esiste una combo visibile; ogni successivo bonus aggiorna numeri e rinnova la tenuta, senza riavviare particelle o deformazione. Testo BLOB! fermo dopo ingresso, spazi numerici fissi anche al cambio di cifre; HUG invariato. Test ComboContinuityTest; ricollaudo visivo necessario.
