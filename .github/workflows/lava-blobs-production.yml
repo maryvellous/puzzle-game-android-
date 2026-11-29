@@ -5,7 +5,7 @@ on:
   # Normal main pushes do not start production signing.
   push:
     branches: [main]
-    paths: ['release-requests/private-1.1.1-19.md']
+    paths: ['release-requests/private-1.1.2-20.md']
   workflow_dispatch:
     inputs:
       publish_release:
@@ -68,8 +68,8 @@ jobs:
           code=$(printf '%s\n' "$badging" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p")
           test "$package" = com.maryvellous.lavablobs
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            test "$version" = 1.1.1
-            test "$code" = 19
+            test "$version" = 1.1.2
+            test "$code" = 20
           fi
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ && "$code" =~ ^[0-9]+$ ]]
           if printf '%s\n' "$badging" | grep -q '^application-debuggable'; then
