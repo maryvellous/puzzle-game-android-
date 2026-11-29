@@ -24,6 +24,17 @@ Ramo `feature/combo-pop-recovery`, partito da main `546d9a9`. L'autrice vuole te
 - Il game over recuperabile non chiude il log e viene salvato; si può riprendere dopo chiusura app. Home/Riprova o sostituzione esplicita del salvataggio recuperabile registrano la fine; nessun duplicato nella stessa sessione. Export distingue `recoveryPending` nelle sessioni attive. Test unitari sulle regole, timing, consumo, annullamento logico, finalizzazione e round-trip; visuale, input e lifecycle da verificare sul telefono insieme alle altre novità.
 - Nessun merge o pubblicazione impliciti. Tutorial e musica non implementati in questo intervento.
 
+## BLOB HUG! — effetto emergente
+- Osservatore UI di sola lettura, campionamento massimo ogni .12 s simulati, solo blob di taglie diverse; filtro sui centri e verifica dei nodi effettivamente interni alle membrane. Sovrapposizione significativa per almeno .9 s; nuova segnalazione per la stessa coppia soltanto dopo separazione di almeno .48 s. Non è una classificazione geometrica perfetta dell'incastro: soglie iniziali da calibrare su scene reali.
+- Effetto BLOB HUG! e cuore di particelle, stesso renderer combo, circa 1.96 s totali; le combo hanno priorità, al massimo un hug in attesa/visualizzazione. Nessun bonus, nessun intervento su fisica o audio, nessuna nuova statistica esportata. Rispetto riduzione animazioni. Test su sovrapposizione breve/persistente, tangente, stessa taglia, riarmo e immutabilità del mondo.
+- CI precedente #53 e completa #313 verdi (combo e recupero POP); nuova CI e prova Android dell'hug necessarie. Non dichiarare riconoscimento calibrato o fluidità confermata prima della prova.
+
+## Prima della consegna ai tester
+1. Decidere se includere tutorial contestuale e musica ora o rimandarli: aiuto statico già presente, musica non inclusa, volume musica solo predisposto. Se rimandata, evitare un controllo musicale che prometta una traccia inesistente.
+2. Un'unica prova integrata su Android: 500 punti e sblocco, extra, combo/bonus e leggibilità, hug (falsi positivi e frequenza), POP normale e recupero (annulla, chiusura e riapertura), export JSON ricevuto, salvataggi e fluidità/audio in late game.
+3. Correggere solo difetti emersi; integrare PR #29 dopo OK. Nuova versione firmata da main, superiore alla 1.1.1 (19) richiesta separatamente; verificare firma, APK non debug e checksum. Stato della richiesta 1.1.1 da verificare nel workflow production.
+4. Consegna privata ai tre tester dopo autorizzazione, con istruzioni brevi e richiesta volontaria del JSON; raccogliere feedback per bilanciamento.
+
 ## Decisioni di prodotto e stato dei quattro filoni
 
 Il level design è integrato nei quattro filoni, non una fase isolata.
