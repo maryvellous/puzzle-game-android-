@@ -71,7 +71,7 @@ public final class HomeView extends View {
         float t=ValueAnimator.areAnimatorsEnabled()?(System.nanoTime()-start)/1e9f:0;
         BlobTitle.drawHome(c,letter,paint,glyph,warped,theme,selectedTheme,t,55,79);
         if(onboarding.active()){
-            String hint=onboarding.step()==Onboarding.SELECT?"1/4 · Scegli un livello": "Continua il tutorial";
+            String hint=endless?"Passa alla modalità storia":onboarding.step()==Onboarding.SELECT?"1/4 · Scegli un livello":"Continua il tutorial";
             textCentered(c,hint,164,122,15,theme.text,true);
             flat(c,315,105,398,130,12,theme.forTier(3));
             textCentered(c,"Salta",356,122,13,ConsoleUi.ink(theme.forTier(3)),true);
