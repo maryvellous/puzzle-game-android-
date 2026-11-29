@@ -19,24 +19,24 @@ final class GameSpec {
     }
 
     static final GameSpec[] LEVELS = {
-        new GameSpec(0,"Primo vasetto",14,500,2200,5,0,false),
-        new GameSpec(1,"La coppa",15,500,1450,6,0,false),
-        new GameSpec(2,"Ampolla rovesciata",16,500,2200,6,0,false),
-        new GameSpec(3,"Gola stretta",17,500,2500,7,0,false),
-        new GameSpec(4,"La fiala",18,500,2700,7,0,false),
+        new GameSpec(0,"Vaso",14,500,2200,5,0,false),
+        new GameSpec(1,"Coppa",15,500,1450,6,0,false),
+        new GameSpec(2,"Ampolla",16,500,2200,6,0,false),
+        new GameSpec(3,"Caraffa",17,500,2500,7,0,false),
+        new GameSpec(4,"Fiala",18,500,2700,7,0,false),
         new GameSpec(5,"Onde",19,500,2550,8,24,false),
-        new GameSpec(6,"Pancia",20,500,2800,8,30,false),
+        new GameSpec(6,"Bolla",20,500,2800,8,30,false),
         new GameSpec(7,"Clessidra",21,500,2550,8,36,false),
-        new GameSpec(8,"Piccola goccia",22,500,2450,9,40,false),
-        new GameSpec(9,"Vaso lunare",23,500,2850,9,44,false),
-        new GameSpec(10,"Il nodo",24,500,2750,9,48,false),
-        new GameSpec(11,"Ultima danza",25,500,2900,10,52,false)
+        new GameSpec(8,"Goccia",22,500,2450,9,40,false),
+        new GameSpec(9,"Ovale",23,500,2850,9,44,false),
+        new GameSpec(10,"Nodo",24,500,2750,9,48,false),
+        new GameSpec(11,"Lobi",25,500,2900,10,52,false)
     };
 
     static final GameSpec[] ENDLESS = {
-        new GameSpec(-1,"Infinita · Vaso",0,0,0,0,0,true),
-        new GameSpec(-2,"Infinita · Anfora",1,0,0,0,0,true),
-        new GameSpec(-3,"Infinita · Onde",5,0,0,0,0,true)
+        new GameSpec(-1,"Vaso",0,0,0,0,0,true),
+        new GameSpec(-2,"Anfora",1,0,0,0,0,true),
+        new GameSpec(-3,"Onde",5,0,0,0,0,true)
     };
 
     // Side-by-side playtest: equal width and identical physics, different heights.
