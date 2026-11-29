@@ -111,6 +111,8 @@ public final class LavaView extends View {
     private long best;
     private boolean eraseMode,rescueSelecting;
     private final ComboTracker combo=new ComboTracker();
+    private final BlobHugTracker hugs=new BlobHugTracker();
+    private float hugAge=ComboTracker.DISPLAY_SECONDS;
 
     private static final class Wave {
         float x, y, r, age;
@@ -253,6 +255,12 @@ public final class LavaView extends View {
             }
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         }
+        if(!paused()&&!world.gameOver){
+            // Combo retains priority; a simultaneous hug waits rather than
+            // replacing a score celebration. No queue of repeated banners.
+            if(hugs.sample(world)&&hugAge>=ComboTracker.DISPLAY_SECONDS)hugAge=0f;
+            if(!combo.visible())hugAge=Math.min(ComboTracker.DISPLAY_SECONDS,hugAge+elapsed);
+        }
         if (world.score > best) best=world.score;
         gameSession.finalizeIfNeeded();
         if(!paused()&&gameSession.checkpointDue())saveCheckpoint();
@@ -294,7 +302,8 @@ public final class LavaView extends View {
         if(world.gameOver){
             if(rescueSelecting&&world.canRecoverWithPop())drawRescueSelection(canvas,h);
             else drawGameOver(canvas,h);
-        }else drawCombo(canvas,h);
+        }else if(combo.visible())drawCelebration(canvas,h,combo.label(),combo.bonusLabel()+" punti",combo.age(),false);
+        else if(hugAge<ComboTracker.DISPLAY_SECONDS)drawCelebration(canvas,h,"BLOB HUG!","",hugAge,true);
 
         canvas.restore();
         long canvasNs=perfLogging?System.nanoTime()-canvasStart:0L;
@@ -729,9 +738,9 @@ public final class LavaView extends View {
     private final float[] comboPX=new float[1000],comboPY=new float[1000];
     private int comboParticles;
     private String sampledCombo="",sampledBonus="";
-    private void sampleCombo(){
-        if(sampledCombo.equals(combo.label())&&sampledBonus.equals(combo.bonusLabel()))return;
-        sampledCombo=combo.label();sampledBonus=combo.bonusLabel();
+    private void sampleCelebration(String title,String subtitle){
+        if(sampledCombo.equals(title)&&sampledBonus.equals(subtitle))return;
+        sampledCombo=title;sampledBonus=subtitle;
         comboGlyph.eraseColor(Color.TRANSPARENT);
         comboGlyphPaint.setColor(Color.WHITE);comboGlyphPaint.setTypeface(FONT_DISPLAY);
         comboGlyphPaint.setTextAlign(Paint.Align.CENTER);
@@ -740,7 +749,7 @@ public final class LavaView extends View {
         if(width>320)comboGlyphPaint.setTextSize(32*320/width);
         comboGlyphCanvas.drawText(sampledCombo,180,34,comboGlyphPaint);
         comboGlyphPaint.setTextSize(19);
-        comboGlyphCanvas.drawText(sampledBonus+" punti",180,59,comboGlyphPaint);
+        if(!sampledBonus.isEmpty())comboGlyphCanvas.drawText(sampledBonus,180,59,comboGlyphPaint);
         comboParticles=0;
         for(int y=2;y<72;y+=3)for(int x=2;x<360;x+=3){
             if(Color.alpha(comboGlyph.getPixel(x,y))>110&&comboParticles<comboPX.length){
@@ -749,11 +758,9 @@ public final class LavaView extends View {
             }
         }
     }
-    private void drawCombo(Canvas c,float h){
-        if(!combo.visible())return;
-        sampleCombo();
+    private void drawCelebration(Canvas c,float h,String title,String subtitle,float age,boolean hug){
+        sampleCelebration(title,subtitle);
         boolean motion=android.animation.ValueAnimator.areAnimatorsEnabled();
-        float age=combo.age();
         float assembly=motion?Math.min(1f,age/.16f):1f;
         float fade=motion?Math.min(1f,(ComboTracker.DISPLAY_SECONDS-age)/.30f):1f;
         float burst=1f-assembly;
@@ -769,6 +776,15 @@ public final class LavaView extends View {
             float dy=motion?burst*((i*19%27)-13):0;
             paint.setColor(withAlpha(ink,alpha));
             c.drawCircle(210+px+dx,top+py+dy,1.72f,paint);
+        }
+        if(hug){
+            // A small heart made of the same droplets, not a font glyph.
+            paint.setColor(withAlpha(theme.forTier(5),alpha));
+            for(int iy=0;iy<9;iy++)for(int ix=0;ix<11;ix++){
+                float x=(ix-5)/5f,y=(4-iy)/4f;
+                float q=x*x+y*y-1f;
+                if(q*q*q-x*x*y*y*y<=0)c.drawCircle(210+(ix-5)*2.9f,top+47+iy*2.9f,1.7f,paint);
+            }
         }
         for(int i=0;i<18;i++){
             float sign=i<9?-1f:1f;
@@ -911,7 +927,7 @@ public final class LavaView extends View {
                     if(rescueSelecting&&inVessel&&Math.abs(y-touchY)<20&&Math.abs(x-touchX)<20&&
                             gameSession.recoverAt(wx,wy,SystemClock.uptimeMillis())){
                         pops.add(new PopFx(world.lastPoppedX,world.lastPoppedY,world.lastPoppedRadius,world.lastPoppedTier));
-                        rescueSelecting=false;eraseMode=false;combo.reset();
+                        rescueSelecting=false;eraseMode=false;combo.reset();hugAge=ComboTracker.DISPLAY_SECONDS;
                         blockedFlash=0f;shakeAge=1f;shakeStep=0;simulationClock.reset();
                         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                         popPress=1;saveCheckpoint();
@@ -939,7 +955,7 @@ public final class LavaView extends View {
 
     private void restart() {
         gameSession.restart(SystemClock.uptimeMillis());
-        waves.clear();droplets.clear();pops.clear();combo.reset();rescueSelecting=false;
+        waves.clear();droplets.clear();pops.clear();combo.reset();hugs.reset();hugAge=ComboTracker.DISPLAY_SECONDS;rescueSelecting=false;
         blockedFlash=0f;eraseMode=false;aiming=false;draggingFromTray=false;draggingVolume=false;
         activePointerId=MotionEvent.INVALID_POINTER_ID;
         shakeAge=1f;shakePress=popPress=0f;shakeStep=0;scorePulse=0f;lastAnimatedScore=0L;
