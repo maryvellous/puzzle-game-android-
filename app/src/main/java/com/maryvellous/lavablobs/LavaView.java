@@ -558,7 +558,7 @@ public final class LavaView extends View {
         c.save();c.translate(0,headerOffset);
         String place=spec.endless?"INFINITA":spec.trial?"PROVA":"LIVELLO "+(spec.id+1);
         label(c,place,75,36,14,theme.text,true);
-        bigNumber(c,spec.name.replace("Infinita · ",""),75,58,14,theme.text,132);
+        bigNumber(c,spec.name,75,58,14,theme.text,132);
         iconButton(c,176,40,theme.forTier(2),audio.effectsEnabled()?"♪":"×");
         iconButton(c,270,40,theme.forTier(4),"?");
         iconButton(c,365,40,theme.forTier(6),"Ⅱ");
